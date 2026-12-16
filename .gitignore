@@ -48,6 +48,7 @@ app.*.map.json
 .widget_preview/
 
 # Environment & secrets (never commit API keys or local secrets)
+env.json
 .env
 .env.*
 !.env.example

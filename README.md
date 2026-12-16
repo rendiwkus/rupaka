@@ -1,15 +1,24 @@
-# project_uas_pemrograman_mobile
+# Rupaka (`project_uas_pemrograman_mobile`)
 
-Project UAS Pemrograman Mobile dengan tema **Industri Creative Collaboration**.
+**Rupaka** adalah aplikasi mobile berbasis **Flutter** dan **Supabase** sebagai ruang etalase dan *marketplace* karya digital kreatif (ilustrasi, *template* desain, fotografi, *preset*, dan *e-book*) dengan tiga tingkat lisensi (`Personal`, `Komersial`, `Eksklusif`), Kode Lisensi (`RPK-YYYY-XXXXXX`), pratinjau ber-*watermark*, verifikasi QRIS, dan perlindungan aset berbasis *Row Level Security* (RLS).
+
+---
+
+## Dokumentasi Utama (Baca Sebelum Mulai Ngoding / Vibe Coding)
+
+- [AGENTS.md](AGENTS.md) — Aturan arsitektur `Screen → Provider → Repository`, batas folder 5 anggota, standar UI anti-slop, dan daftar skill di `.agents/skills/`
+- [docs/PRD.md](docs/PRD.md) — Spesifikasi produk, aturan bisnis lisensi/transaksi, dan kriteria penerimaan
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Skema 5 tabel PostgreSQL Supabase, kebijakan RLS, dan bucket `rupaka-media`
+- [docs/TASKS.md](docs/TASKS.md) — Pembagian 25 task (`T01`–`T25`) untuk 5 anggota tim
+- `docs/ai-log/` — Catatan sesi Vibe Coding (Alur 11b) per anggota
 
 ---
 
 ## Prasyarat (Prerequisites)
 
-Pastikan di komputer masing-masing sudah terpasang:
-- **Flutter SDK** (channel `stable`, Dart SDK `^3.14.0` / Flutter `3.50.x` atau lebih baru)
+- **Flutter SDK** (channel `stable`, Dart SDK `^3.14.0`)
 - **Git**
-- **Android Studio** atau **VS Code** (dengan ekstensi Flutter & Dart)
+- **Android Studio** atau **VS Code** (ekstensi Flutter & Dart)
 
 ---
 
@@ -21,22 +30,21 @@ Pastikan di komputer masing-masing sudah terpasang:
    cd rupaka
    ```
 
-2. **Install dependencies:**
+2. **Siapkan kredensial Supabase lokal (`env.json`):**
+   Salin `env.example.json` menjadi `env.json`, lalu isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY` dari proyek Supabase tim.
+   > **Penting:** Jangan pernah commit `env.json` (sudah diabaikan di `.gitignore`).
+
+3. **Install dependencies:**
    ```bash
    flutter pub get
    ```
 
-3. **Cek perangkat/emulator yang tersedia:**
-   ```bash
-   flutter devices
-   ```
-
 4. **Jalankan aplikasi:**
    ```bash
-   flutter run
+   flutter run --dart-define-from-file=env.json
    ```
 
-5. **Jalankan pengecekan kode & unit test sebelum commit:**
+5. **Cek analisis kode & test sebelum commit:**
    ```bash
    flutter analyze
    flutter test
@@ -46,39 +54,19 @@ Pastikan di komputer masing-masing sudah terpasang:
 
 ## Alur Kerja Kolaborasi Git (Branching & Pull Request)
 
-Agar tidak terjadi konflik saat bekerja bersama, hindari push langsung ke branch `main`. Gunakan alur berikut:
-
-1. **Selalu tarik update terbaru dari `main` sebelum mulai mengerjakan fitur:**
+1. Tarik update terbaru dari `main`:
    ```bash
    git checkout main
    git pull origin main
    ```
-
-2. **Buat branch baru untuk fitur atau perbaikan yang dikerjakan:**
+2. Buat branch sesuai ID task di `docs/TASKS.md`:
    ```bash
-   git checkout -b feat/nama-fitur
-   # contoh: feat/login-screen, fix/navbar-layout, ui/home-page
+   git checkout -b feat/T07-explore-grid
    ```
-
-3. **Commit perubahan dengan pesan yang jelas:**
+3. Commit perubahan & push branch:
    ```bash
    git add .
-   git commit -m "feat: tambah halaman login"
+   git commit -m "feat(explore): implementasi grid galeri karya (T07)"
+   git push -u origin feat/T07-explore-grid
    ```
-
-4. **Push branch ke GitHub:**
-   ```bash
-   git push -u origin feat/nama-fitur
-   ```
-
-5. **Buat Pull Request (PR) di GitHub** dari branch fitur ke `main`, lalu minta review dari anggota tim sebelum di-merge.
-
----
-
-## Struktur Folder Utama
-
-- `lib/` — Kode utama aplikasi Flutter (`main.dart`, halaman, widget, model, service)
-- `test/` — Unit test dan widget test
-- `android/`, `ios/`, `web/`, `windows/`, `macos/`, `linux/` — Konfigurasi platform
-
-> **Catatan:** File lokal seperti `android/local.properties`, `.env`, `.dart_tool/`, dan `build/` sudah masuk `.gitignore` agar tidak bentrok antar perangkat kolaborator.
+4. Buat **Pull Request** ke `main` di GitHub dan pastikan pengecekan CI (`flutter analyze` & `flutter test`) lulus.
