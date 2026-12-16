@@ -46,3 +46,16 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Environment & secrets (never commit API keys or local secrets)
+.env
+.env.*
+!.env.example
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# FVM (Flutter Version Management)
+.fvm/flutter_sdk

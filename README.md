@@ -17,8 +17,8 @@ Pastikan di komputer masing-masing sudah terpasang:
 
 1. **Clone repository:**
    ```bash
-   git clone https://github.com/rendiwkus/project_uas_pemrograman-mobile.git
-   cd project_uas_pemrograman-mobile
+   git clone https://github.com/rendiwkus/rupaka.git
+   cd rupaka
    ```
 
 2. **Install dependencies:**
