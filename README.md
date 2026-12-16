@@ -1,16 +1,34 @@
 # Rupaka (`project_uas_pemrograman_mobile`)
 
-**Rupaka** adalah aplikasi mobile berbasis **Flutter** dan **Supabase** sebagai ruang etalase dan *marketplace* karya digital kreatif (ilustrasi, *template* desain, fotografi, *preset*, dan *e-book*) dengan tiga tingkat lisensi (`Personal`, `Komersial`, `Eksklusif`), Kode Lisensi (`RPK-YYYY-XXXXXX`), pratinjau ber-*watermark*, verifikasi QRIS, dan perlindungan aset berbasis *Row Level Security* (RLS).
+**UAS Pemrograman Mobile — Universitas Pendidikan Ganesha (Undiksha)**
+
+**Rupaka** adalah aplikasi mobile berbasis **Flutter** dan **Supabase** sebagai ruang etalase dan *marketplace* karya digital kreatif (ilustrasi, *template* desain, fotografi, *preset*, dan *e-book*) dengan tiga tingkat lisensi (`Personal`, `Komersial`, `Eksklusif`), Kode Lisensi (`RPK-YYYY-XXXXXX`), pratinjau ber-*watermark* diagonal, verifikasi QRIS, perlindungan file asli berbasis *Row Level Security* (RLS), serta dukungan **Light Mode & Dark Mode**.
 
 ---
 
-## Dokumentasi Utama (Baca Sebelum Mulai Ngoding / Vibe Coding)
+## Tim Pengembang (5 Anggota)
 
-- [AGENTS.md](AGENTS.md) — Aturan arsitektur `Screen → Provider → Repository`, batas folder 5 anggota, standar UI anti-slop, dan daftar skill di `.agents/skills/`
-- [docs/PRD.md](docs/PRD.md) — Spesifikasi produk, aturan bisnis lisensi/transaksi, dan kriteria penerimaan
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Skema 5 tabel PostgreSQL Supabase, kebijakan RLS, dan bucket `rupaka-media`
-- [docs/TASKS.md](docs/TASKS.md) — Pembagian 25 task (`T01`–`T25`) untuk 5 anggota tim
-- `docs/ai-log/` — Catatan sesi Vibe Coding (Alur 11b) per anggota
+| Anggota | Nama Lengkap | NIM | Modul Tanggung Jawab | Task |
+|---|---|---|---|---|
+| **Anggota 1 (Ketua)** | **Rendi Wija Kusuma** | `2415051045` | Fondasi, Auth, Navigasi, Profil QRIS, Theme Light/Dark, About Tim & Rilis APK | `T01`–`T05` |
+| **Anggota 2** | **I Kadek Brilianta Prawira Arta** | `2415052013` | Galeri Explore, Pencarian, Filter Kategori/Lisensi, GPS Terdekat & Cache Offline | `T06`–`T10` |
+| **Anggota 3** | **Ni Komang Tri Lindyasari** | `2415051017` | Form Publish, Upload Pratinjau & File Asli (`PNG/JPG/PDF/ZIP`), GPS, Draf Lokal & Karyaku | `T11`–`T15` |
+| **Anggota 4** | **Gena Anggarani** | `2415051038` | Detail Karya Watermark, Ringkasan Lisensi, Klaim Gratis + Traktir QRIS, Checkout QRIS & Notifikasi Lokal | `T16`–`T20` |
+| **Anggota 5** | **I Ketut Alit Junaedi Wardana** | `2415051050` | Pesanan Masuk (Verifikasi + Auto `sold_out`), Koleksi Saya (RLS), Sertifikat Offline & Verified Review | `T21`–`T25` |
+
+---
+
+## Dokumentasi Lengkap Proyek (Sumber Kebenaran Vibe Coding)
+
+Baca dokumen berikut sebelum memulai coding atau memberi instruksi ke AI Agent:
+
+1. [AGENTS.md](AGENTS.md) — Aturan arsitektur `Screen → Provider → Repository`, batas folder 5 anggota, standar anti-slop, dan 4 skill aktif di `.agents/skills/`
+2. [docs/PRD.md](docs/PRD.md) — **Product Requirements Document**: spesifikasi produk, aturan bisnis 3 lisensi, fitur mobile, dan kriteria penerimaan
+3. [docs/SRS.md](docs/SRS.md) — **Software Requirements Specification**: kebutuhan fungsional (`FR-01`–`FR-25`), non-fungsional (`NFR-01`–`NFR-08`), izin Android 13+/14+, dan matriks edge case
+4. [docs/SDD.md](docs/SDD.md) — **System Design Document**: arsitektur berlapis, ERD & SQL 5 tabel Supabase, RLS, RPC atomik, Storage `rupaka-media`, kontrak Provider/Repository, dan skema cache lokal *(ringkasan cepat di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))*
+5. [docs/UI_UX_FLOW.md](docs/UI_UX_FLOW.md) — **UI/UX Flow & Design System**: token Light & Dark Mode WCAG AA, tipografi, user flow Kreator & Pembeli, spesifikasi 12 layar, dan checklist anti-slop
+6. [docs/TASKS.md](docs/TASKS.md) — **Task Breakdown (`T01`–`T25`)**: jadwal sprint menuju 19 Desember 2026, dependensi antar-task, dan template prompt Vibe Coding siap pakai per anggota
+7. `docs/ai-log/` — Log kolaborasi AI (Alur 11b) per anggota (`anggota-1.md` s.d. `anggota-5.md`)
 
 ---
 

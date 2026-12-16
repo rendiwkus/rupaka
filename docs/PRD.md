@@ -1,221 +1,158 @@
 # Product Requirements Document (PRD) — Rupaka
 
-- **Versi:** 1.0 (Baseline Vibe Coding Tim)
+- **Mata Kuliah / Institusi:** UAS Pemrograman Mobile — Universitas Pendidikan Ganesha (Undiksha)
+- **Versi:** 2.0 (Konsisten dengan SRS, SDD, UI/UX Flow, dan Task Breakdown)
 - **Tanggal:** 16 Desember 2026
-- **Target Rilis & Pengumpulan UAS:** 19 Desember 2026 (E-Learning Undiksha)
+- **Target Pengumpulan UAS:** 19 Desember 2026 (E-Learning Undiksha)
 - **Repositori:** `https://github.com/rendiwkus/rupaka`
-- **Stack:** Flutter (Dart `^3.14.0`, `provider`) + Supabase (Auth, PostgreSQL + RLS, Storage)
+- **Stack:** Flutter (Dart `^3.14.0`, `provider`) + Supabase (Auth, PostgreSQL + RLS + RPC, Storage `rupaka-media`)
 
 ---
 
-## 1. Ringkasan Produk & Masalah yang Diselesaikan
+## 1. Tim Pengembang & Pembagian Modul
 
-**Rupaka** adalah aplikasi mobile etalase dan *marketplace* karya digital kreatif (ilustrasi, *template* desain, fotografi, *preset*, dan *e-book*).
+| Anggota | Nama Lengkap | NIM | Modul & Tanggung Jawab | Folder Kepemilikan | Task |
+|---|---|---|---|---|---|
+| **Anggota 1 (Ketua)** | **Rendi Wija Kusuma** | `2415051045` | Fondasi, Auth, Navigasi, Profil QRIS, Theme Light/Dark, About Tim & Rilis APK | `lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml` | `T01`–`T05` |
+| **Anggota 2** | **I Kadek Brilianta Prawira Arta** | `2415052013` | Galeri Explore, Pencarian, Filter Kategori/Lisensi, GPS Kreator Terdekat & Cache Offline | `lib/features/explore/` | `T06`–`T10` |
+| **Anggota 3** | **Ni Komang Tri Lindyasari** | `2415051017` | Form Publish, Upload Pratinjau (`image_picker`) & File Asli (`file_picker`), GPS, Draf Lokal & Karyaku | `lib/features/publish/` | `T11`–`T15` |
+| **Anggota 4** | **Gena Anggarani** | `2415051038` | Detail Karya Watermark Diagonal, Ringkasan Lisensi, Klaim Gratis + Traktir QRIS, Checkout QRIS & Notifikasi Lokal | `lib/features/detail_checkout/` | `T16`–`T20` |
+| **Anggota 5** | **I Ketut Alit Junaedi Wardana** | `2415051050` | Pesanan Masuk (Verifikasi RPC + Auto `sold_out`), Koleksi Saya (RLS + Signed URL), Sertifikat Offline & Verified Review | `lib/features/orders_collection/` | `T21`–`T25` |
+
+---
+
+## 2. Ringkasan Produk & Masalah yang Diselesaikan
+
+**Rupaka** adalah aplikasi mobile etalase dan *marketplace* karya digital kreatif untuk 5 kategori aset: **Ilustrasi**, **Template Desain**, **Fotografi**, **Preset**, dan **E-Book**.
 
 ### Masalah Nyata
-1. **Penyalahgunaan karya di media sosial:** Karya yang dibagikan terbuka mudah dicomot tanpa atribusi atau izin.
-2. **Ketidakjelasan hak guna (lisensi):** Pembeli dan penikmat sering tidak tahu apakah suatu karya boleh dipakai untuk keperluan pribadi, komersial, atau kepemilikan tunggal.
-3. **Rendahnya kepercayaan transaksi manual:** Transaksi via chat/QRIS tanpa pencatatan status, bukti bayar, dan sertifikat lisensi rentan perselisihan.
+1. **Penyalahgunaan karya di media sosial:** Karya yang dibagikan terbuka mudah dicomot ulang tanpa atribusi maupun izin.
+2. **Ketidakjelasan hak guna (lisensi):** Penikmat dan pembeli tidak tahu apakah suatu karya boleh dipakai pribadi, untuk kebutuhan komersial, atau dibeli secara eksklusif.
+3. **Rendahnya kepercayaan transaksi manual:** Transaksi manual via chat/QRIS tanpa status pesanan yang jelas, bukti lisensi, dan proteksi file asli rentan perselisihan.
 
 ### Solusi Inti Rupaka
-- **Satu Akun, Peran Ganda:** Setiap pengguna otomatis dapat bertindak sebagai **Kreator** (unggah karya gratis/berbayar, pasang QRIS, verifikasi pesanan) sekaligus **Pembeli/Penikmat** (jelajah galeri, klaim gratis, beli karya, simpan koleksi & sertifikat offline, beri *Verified Review*).
-- **3 Tingkat Lisensi Eksplisit:** `Personal` (Gratis/Rp 0), `Komersial` (Berbayar), dan `Eksklusif` (Berbayar 1x jual, otomatis *Sold Out*).
-- **Keamanan Aset di Level Database:** Katalog publik (`artworks`) dipisah dari tautan file asli (`artwork_assets`) yang dikunci *Row Level Security* (RLS) Supabase.
-- **Bukti Hak Guna Terverifikasi:** Setiap klaim gratis atau pembelian yang disetujui menerbitkan **Kode Lisensi** unik (`RPK-YYYY-XXXXXX`) yang tersimpan sebagai **Sertifikat Lisensi Offline**.
+- **Satu Akun, Peran Ganda:** Satu akun pengguna dapat langsung berperan sebagai **Kreator** (unggah karya gratis/berbayar, pasang QRIS, verifikasi pesanan) sekaligus **Pembeli/Penikmat** (jelajah galeri, klaim gratis, beli karya berbayar, simpan koleksi & sertifikat offline, tulis *Verified Review*).
+- **3 Tingkat Lisensi Eksplisit:** `Personal` (Gratis / Rp 0), `Komersial` (Berbayar, multi-pembeli), dan `Eksklusif` (Berbayar, 1x jual → otomatis *Sold Out*).
+- **Keamanan Aset di Level Database:** Katalog publik (`artworks`) dipisah dari tautan file asli (`artwork_assets`) yang dikunci *Row Level Security* (RLS) PostgreSQL serta Signed URL sementara di Storage `rupaka-media`.
+- **Bukti Hak Guna Offline:** Setiap klaim gratis maupun pembelian yang disetujui menerbitkan **Kode Lisensi** unik (`RPK-YYYY-XXXXXX`) yang tersimpan lokal sebagai **Sertifikat Lisensi Offline**.
 
 ---
 
-## 2. Ruang Lingkup (In-Scope & Out-of-Scope)
+## 3. Ruang Lingkup (In-Scope & Out-of-Scope)
 
 ### In-Scope (Wajib Selesai)
-- Autentikasi email/password Supabase + profil pengguna + unggah gambar QRIS kreator.
-- Galeri *Explore* dengan pencarian, filter kategori, filter lisensi/harga, filter **Kreator Terdekat (GPS)**, dan **Cache Offline**.
-- Form *Publish* karya (pratinjau + file asli), pilih lisensi, deteksi lokasi GPS, **Draf Lokal**, dan halaman **Karyaku**.
-- Halaman Detail Karya dengan **Watermark Diagonal** (untuk karya berbayar sebelum dimiliki), ringkasan hak lisensi, alur **Klaim Gratis** (+ tombol sukarela *"Traktir Kreator (QRIS)"* & rekomendasi karya berbayar kreator), layar **Checkout QRIS** + unggah bukti transfer, dan **Notifikasi Lokal**.
-- Halaman **Pesanan Masuk** untuk kreator (Setujui / Tolak dengan alasan wajib + otomatis `sold_out` untuk `exclusive`).
-- Halaman **Koleksi Saya** (akses `artwork_assets` via RLS), **Sertifikat Lisensi Offline**, dan **Verified Review** (khusus pembeli `approved`).
-- Halaman *About* Tim dan rilis `app-release.apk`.
+- Autentikasi email/password Supabase + profil pengguna + unggah gambar QRIS kreator + **toggle Light Mode & Dark Mode** di halaman Profil.
+- Galeri *Explore* dengan pencarian, filter kategori (5 kategori), filter lisensi/harga, filter **Kreator Terdekat (GPS)**, dan **Cache Offline** (metadata + cache gambar).
+- Form *Publish* karya: pratinjau gambar (`image_picker`), file asli gambar/dokumen/arsip (`PNG`, `JPG`, `PDF`, `ZIP` via `file_picker`), 3 pilihan lisensi, deteksi lokasi GPS, **Draf Lokal**, dan pengelolaan **Karyaku**.
+- Halaman Detail Karya dengan **Watermark Diagonal** (`RUPAKA • PREVIEW`) pada karya berbayar yang belum dimiliki, ringkasan hak lisensi, alur **Klaim Gratis** (+ tombol sukarela *"Traktir Kreator (QRIS)"* & rekomendasi karya berbayar kreator), layar **Checkout QRIS** + unggah bukti transfer, dan **Notifikasi Lokal**.
+- Halaman **Pesanan Masuk** untuk kreator (Setujui / Tolak dengan alasan wajib + otomatis `sold_out` untuk `exclusive` via RPC atomik).
+- Halaman **Koleksi Saya** (akses `artwork_assets` via RLS + Signed URL), **Sertifikat Lisensi Offline**, dan **Verified Review** (khusus pembeli `approved`).
+- Halaman *About* Tim (daftar 5 anggota + NIM) dan build rilis `app-release.apk`.
 
-### Out-of-Scope (Dilarang Dikerjakan agar Fokus & Anti Over-Engineering)
-- Payment gateway otomatis (Midtrans/Xendit) — pembayaran menggunakan QRIS kreator + verifikasi manual bukti transfer.
+### Out-of-Scope (Dilarang Dikerjakan — Prinsip Ponytail)
+- Payment gateway otomatis (Midtrans/Xendit) — pembayaran memakai QRIS kreator + verifikasi manual bukti transfer.
 - Chat real-time antar pengguna.
-- Sistem saldo/dompet internal atau penarikan dana (*escrow*).
-- Versi Web/Desktop production (fokus utama Android APK).
+- Dompet internal / *escrow* / pencairan saldo otomatis.
+- Target produksi Web/Desktop (prioritas utama adalah Android APK).
 
 ---
 
-## 3. Aturan Bisnis Inti (Single Source of Truth)
+## 4. Aturan Bisnis Inti (Single Source of Truth)
 
-Semua anggota tim dan AI agent **wajib** mengimplementasikan aturan di bawah ini secara persis:
+Aturan berikut wajib identik di seluruh kode UI, Provider, Repository, RLS, dan RPC PostgreSQL:
 
-### 3.1. Tingkat Lisensi (`license_type`)
+### 4.1. Tingkat Lisensi (`license_type`)
 
 | Kode DB | Label UI | Harga (`price`) | Batas Pembeli | Alur Transaksi | Akses File Asli (`artwork_assets`) |
 |---|---|---|---|---|---|
-| `personal` | Personal (Gratis) | Wajib `0` | Tidak terbatas | Klaim instan → `orders.status = 'approved'` langsung → terbit `license_code` | Terbuka otomatis setelah klaim |
-| `commercial` | Komersial | Wajib `> 0` | Tidak terbatas | Checkout QRIS → unggah bukti bayar → `pending` → kreator verifikasi (`approved`/`rejected`) | Terbuka setelah `approved` |
-| `exclusive` | Eksklusif (1x Jual) | Wajib `> 0` | Maksimal **1** pembeli `approved` | Sama seperti `commercial`. Begitu kreator menyetujui 1 pesanan → `artworks.status` otomatis berubah menjadi `sold_out` | Terbuka untuk pembeli tunggal `approved` |
+| `personal` | Personal (Gratis) | Wajib `0` | Tidak terbatas | Klaim instan via RPC `claim_free_artwork` → `orders.status = 'approved'` + terbit `license_code` | Terbuka otomatis setelah klaim |
+| `commercial` | Komersial | Wajib `> 0` | Tidak terbatas | Checkout QRIS → unggah bukti bayar → `pending` → kreator verifikasi via RPC (`approved`/`rejected`) | Terbuka setelah `approved` |
+| `exclusive` | Eksklusif (1x Jual) | Wajib `> 0` | Maksimal **1** pembeli `approved` | Sama seperti `commercial`. Saat kreator menyetujui 1 pesanan via RPC `approve_rupaka_order` → `artworks.status` otomatis berubah menjadi `sold_out` dan pesanan `pending` lain otomatis ditolak | Terbuka untuk pembeli tunggal `approved` |
 
-### 3.2. Format Kode Lisensi
+### 4.2. Format Kode Lisensi
 - Format wajib: **`RPK-YYYY-XXXXXX`**
   - `RPK`: prefix tetap Rupaka.
-  - `YYYY`: tahun 4 digit saat persetujuan (contoh: `2026`).
-  - `XXXXXX`: 6 karakter alfanumerik kapital tanpa karakter ambigu (`0/O`, `1/I`) — contoh: `RPK-2026-A7K9M2`.
-- Diterbitkan hanya ketika `orders.status` menjadi `approved` (baik lewat klaim gratis maupun persetujuan kreator).
+  - `YYYY`: tahun 4 digit saat disetujui (contoh `2026`).
+  - `XXXXXX`: 6 karakter alfanumerik kapital tanpa karakter ambigu (`0/O`, `1/I`) — contoh `RPK-2026-A7K9M2`.
+- Diterbitkan di sisi database saat `orders.status` menjadi `approved`.
 
-### 3.3. Aturan Karya Gratis (`personal`)
-- Tidak menampilkan watermark diagonal di pratinjau.
-- Pengguna klik **"Klaim Gratis"** → sistem membuat baris di `orders` dengan `amount = 0`, `status = 'approved'`, `license_code = 'RPK-YYYY-XXXXXX'`, `verified_at = now()`.
+### 4.3. Aturan Karya Gratis (`personal`)
+- Pratinjau tidak diberi watermark diagonal.
+- Pembeli tidak dapat mengklaim karyanya sendiri dan tidak dapat mengklaim karya gratis yang sama dua kali.
+- Klik **"Klaim Gratis"** memanggil RPC `claim_free_artwork(p_artwork_id)` → membuat baris `orders` (`amount = 0`, `status = 'approved'`, `license_code = 'RPK-YYYY-XXXXXX'`, `verified_at = now()`).
 - Memicu **Notifikasi Lokal** konfirmasi klaim berhasil.
-- Menampilkan lembar/modal sukses berisi:
-  1. Kode Lisensi & tombol buka **Koleksi Saya** / unduh aset.
-  2. Tombol sukarela **"Traktir Kreator (QRIS)"** (muncul jika kreator sudah mengunggah `qris_image_url`).
+- Menampilkan modal/sheet sukses berisi:
+  1. Kode Lisensi & tombol buka **Koleksi Saya** / **Sertifikat Lisensi**.
+  2. Tombol sukarela **"Traktir Kreator (QRIS)"** (aktif jika kreator memiliki `qris_image_url`).
   3. Daftar **Rekomendasi Karya Berbayar** milik kreator yang sama (maksimal 4 item `active`).
 
-### 3.4. Aturan Karya Berbayar (`commercial` & `exclusive`)
-- **Watermark Diagonal:** Selama pengguna belum memiliki `orders.status = 'approved'` untuk karya tersebut (dan bukan kreator pemiliknya), pratinjau gambar di halaman Detail wajib dilapisi *watermark* diagonal bertuliskan `RUPAKA • PREVIEW` menggunakan widget `WatermarkOverlay`.
+### 4.4. Aturan Karya Berbayar (`commercial` & `exclusive`)
+- **Watermark Diagonal:** Jika karya berbayar dan pengguna login bukan kreator pemilik serta belum memiliki order `approved`, pratinjau di Detail Karya wajib dilapisi `WatermarkOverlay` bertuliskan `RUPAKA • PREVIEW`.
 - **Syarat Checkout:**
-  - Karya harus berstatus `active` (jika `sold_out` atau `archived`, tombol beli dinonaktifkan).
-  - Kreator harus sudah mengunggah `qris_image_url` (jika belum, tampilkan pesan bahwa kreator belum melengkapi QRIS).
-  - Pembeli wajib mengunggah gambar bukti transfer (`payment_proof_url`) sebelum mengirim pesanan.
-- **Setelah Kirim Bukti Bayar:**
-  - Baris `orders` dibuat dengan `status = 'pending'`.
-  - Memicu **Notifikasi Lokal** pengingat bahwa bukti bayar terkirim dan menunggu verifikasi kreator.
+  - `artworks.status == 'active'` (jika `sold_out` atau `archived`, tombol beli nonaktif).
+  - Pembeli bukan `creator_id` karya tersebut.
+  - Kreator sudah mengunggah `qris_image_url`.
+  - Pembeli wajib mengunggah bukti transfer (`payment_proof_url`) sebelum submit.
+- **Setelah Submit Checkout:** Baris `orders` dibuat dengan `status = 'pending'`, lalu memicu **Notifikasi Lokal** pengingat pengiriman bukti bayar.
 
-### 3.5. Aturan Verifikasi Pesanan oleh Kreator
-- **Setujui (`approved`):**
-  1. Generate `license_code` (`RPK-YYYY-XXXXXX`), set `status = 'approved'`, `verified_at = now()`.
-  2. Jika `artworks.license_type == 'exclusive'`: ubah `artworks.status = 'sold_out'`, dan tolak otomatis pesanan `pending` lain (jika ada) untuk karya yang sama dengan alasan `"Karya eksklusif telah terjual kepada pembeli lain"`.
-- **Tolak (`rejected`):**
-  1. Kreator **wajib** mengisi `rejection_reason` (minimal 5 karakter, tidak boleh kosong).
-  2. Set `status = 'rejected'`, `verified_at = now()`. File asli tetap terkunci.
+### 4.5. Aturan Verifikasi Pesanan oleh Kreator
+- **Setujui (`approve_rupaka_order`):**
+  1. Mengunci baris `artworks` (`FOR UPDATE`) untuk mencegah dua pesanan `exclusive` lolos bersamaan.
+  2. Menerbitkan `license_code` (`RPK-YYYY-XXXXXX`), mengubah `status = 'approved'`, `verified_at = now()`.
+  3. Khusus `exclusive`: mengubah `artworks.status = 'sold_out'` dan menolak otomatis pesanan `pending` lainnya untuk `artwork_id` yang sama dengan alasan `"Karya eksklusif telah terjual kepada pembeli lain"`.
+- **Tolak (`reject_rupaka_order`):**
+  1. Kreator **wajib** mengisi `rejection_reason` (minimal 5 karakter).
+  2. Mengubah `status = 'rejected'`, `verified_at = now()`. File asli tetap terkunci.
 
-### 3.6. Aturan Verified Review
-- Hanya pembeli yang memiliki `orders.status = 'approved'` untuk suatu `artwork_id` yang boleh menulis ulasan (`rating` 1–5 dan `comment`).
-- Maksimal **1 ulasan per transaksi (`order_id` unique)**.
-- Kreator tidak dapat mengulas karyanya sendiri.
-- Aturan ini wajib ditegakkan di **UI** dan di **RLS PostgreSQL**.
+### 4.6. Aturan Verified Review
+- Hanya pembeli dengan `orders.status = 'approved'` pada karya terkait yang dapat memberi rating (`1`–`5`) dan komentar (`comment`).
+- Maksimal **1 ulasan per `order_id`** (`UNIQUE`).
+- Kreator dilarang mengulas karyanya sendiri.
+- Ditegakkan di lapisan UI **dan** kebijakan RLS PostgreSQL.
 
 ---
 
-## 4. Integrasi 4 Fitur Perangkat Mobile
+## 5. Integrasi 4 Fitur Perangkat Mobile
 
-| Fitur Perangkat | Package Flutter | Digunakan Oleh Modul | Kegunaan Konkret |
+| Fitur Perangkat | Package Flutter | Modul Pengguna | Kegunaan Konkret |
 |---|---|---|---|
-| **Kamera / Galeri** | `image_picker` | Anggota 1, 3, 4 | Unggah foto profil & QRIS kreator, unggah pratinjau/file karya, unggah bukti transfer QRIS. |
-| **GPS / Lokasi** | `geolocator` | Anggota 2, 3 | Menandai kota & koordinat saat *Publish* karya; menyaring *"Kreator Terdekat"* (jarak km) di *Explore*. |
-| **Penyimpanan Lokal** | `shared_preferences` | Anggota 2, 3, 5 | Cache daftar galeri *Explore* saat offline; auto-save **Draf Form Publish**; simpan data **Koleksi & Sertifikat Lisensi Offline**. |
-| **Notifikasi Lokal** | `flutter_local_notifications` | Anggota 4 | Notifikasi instan saat klaim gratis berhasil & pengingat saat bukti transfer QRIS berhasil dikirim. |
+| **Kamera / Galeri & File** | `image_picker`, `file_picker` | Anggota 1, 3, 4 | Avatar & QRIS kreator, gambar pratinjau karya, file asli (`PNG/JPG/PDF/ZIP`), dan bukti transfer QRIS. |
+| **GPS / Lokasi** | `geolocator` | Anggota 2, 3 | Menandai kota & koordinat saat *Publish*; menghitung jarak (km) & menyaring *"Kreator Terdekat"* di *Explore*. |
+| **Penyimpanan Lokal** | `shared_preferences` (+ cache gambar `cached_network_image`) | Anggota 1, 2, 3, 5 | Preferensi tema Light/Dark; cache galeri *Explore* offline; auto-save **Draf Form Publish**; penyimpanan **Koleksi & Sertifikat Lisensi Offline**. |
+| **Notifikasi Lokal** | `flutter_local_notifications` | Anggota 4 | Notifikasi instan saat klaim gratis berhasil & saat bukti transfer QRIS terkirim. |
 
 ---
 
-## 5. Kontrak Desain UI (Anti-Slop & Konsisten Lintas 5 Modul)
+## 6. Standar Desain UI (Ringkasan — Detail di `docs/UI_UX_FLOW.md`)
 
-Seluruh layar wajib menggunakan token dari `lib/core/theme/app_colors.dart` dan `lib/core/theme/app_theme.dart`:
-
-### Palet Warna Resmi Rupaka
-| Token | Hex | Penggunaan |
-|---|---|---|
-| `AppColors.background` | `#FAF8F5` | Latar belakang utama layar (Warm Paper) |
-| `AppColors.surface` | `#FFFFFF` | Permukaan kartu, sheet, dan input |
-| `AppColors.border` | `#E7E2DA` | Garis tepi `1px` untuk kartu dan pemisah |
-| `AppColors.textPrimary` | `#18181B` | Judul, teks utama, ikon aktif |
-| `AppColors.textSecondary` | `#52525B` | Deskripsi, metadata, label sekunder |
-| `AppColors.primary` | `#C84B31` | Tombol aksi utama, tab aktif, identitas Rupaka (Terracotta) |
-| `AppColors.success` | `#1B6B52` | Status `approved`, badge `Personal (Gratis)`, Verified Review |
-| `AppColors.warning` | `#B45309` | Status `pending`, label `Eksklusif` |
-| `AppColors.danger` | `#B91C1C` | Status `rejected`, badge `Sold Out`, pesan error |
-
-### Aturan Visual Wajib
-1. **Satu fokus utama per layar** — hindari menumpuk terlalu banyak widget berat dalam satu tampilan.
-2. **Tanpa *nested cards*** — jangan menaruh `Card` di dalam `Card`.
-3. **Tanpa gradien generik** (terutama gradien ungu-biru) dan **tanpa emoji sebagai ikon UI** (gunakan Material Icons).
-4. **Tanpa data/metrik palsu** — jangan menampilkan angka "10k+ kreator" atau rating dummy.
-5. **Radius & Spacing seragam:** radius kartu `12`, radius tombol/input `10`, padding layar horizontal `16`, jarak antar bagian `16`–`24`.
-6. **4 State Wajib:** Setiap layar yang memuat data harus menangani `Loading`, `Empty`, `Error` (dengan tombol *Coba Lagi*), dan `Offline Banner` (khusus Explore & Koleksi/Sertifikat).
+- **Tema Ganda:** Mendukung **Light Mode** (*Warm Paper Gallery*: latar `#FAF8F5`, permukaan `#FFFFFF`, aksen Terracotta `#C84B31`) dan **Dark Mode** (*Warm Obsidian Studio*: latar `#121110`, permukaan `#1C1B19`, aksen Terracotta terang `#E56B4E`) dengan toggle di halaman Profil.
+- **Tipografi:** `Space Grotesk` (judul/heading), `Archivo` (body/label), `JetBrains Mono` (Kode Lisensi `RPK-YYYY-XXXXXX` & nominal Rupiah).
+- **Anti-Slop:** Dilarang hardcode warna hex di fitur, dilarang gradien ungu-biru AI, dilarang *nested cards*, dilarang emoji sebagai ikon UI, dilarang metrik palsu. Wajib menangani 4 state (`Loading`, `Empty`, `Error` + *Coba Lagi*, `Offline Banner`).
 
 ---
 
-## 6. Navigasi Utama Aplikasi
+## 7. Paket Flutter Resmi (`pubspec.yaml`)
 
-Bottom Navigation Bar (`MainShellScreen`, 4 tab):
-1. **Explore** (`ExploreScreen` — Anggota 2)
-2. **Publish** (`PublishScreen` + akses ke `MyArtworksScreen` — Anggota 3)
-3. **Aktivitas** (`CollectionScreen` & `IncomingOrdersScreen` via TabBar — Anggota 5)
-4. **Profil** (`ProfileScreen` + akses `QrisSetupScreen` & `AboutScreen` — Anggota 1)
-
-Alur layar sekunder:
-- Tap kartu karya di *Explore* → `ArtworkDetailScreen` (Anggota 4) → `CheckoutQrisScreen` (jika berbayar) atau Modal Klaim Gratis (jika gratis).
-- Tap item di *Koleksi Saya* → `LicenseCertificateScreen` (Anggota 5, bisa dibuka offline) + unduh file asli + form *Verified Review*.
-
----
-
-## 7. Spesifikasi Fitur & Kriteria Penerimaan Per Modul
-
-### Modul 1 — Fondasi, Auth, Navigasi, Profil & Rilis (Anggota 1 - Ketua)
-- **Folder:** `lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`
-- **Kriteria Penerimaan:**
-  - Aplikasi berjalan dengan `flutter run --dart-define-from-file=env.json` tanpa kredensial hardcode.
-  - Register otomatis membuat baris di tabel `profiles`; Login/Logout menjaga sesi Supabase dengan benar.
-  - Pengguna dapat mengedit `full_name`, `username`, `bio`, `city`, foto profil, dan mengunggah gambar QRIS ke `rupaka-media/qris/{user_id}/`.
-  - Halaman *About* menampilkan nama & peran 5 anggota tim Rupaka.
-  - `flutter build apk --release` menghasilkan `app-release.apk` yang siap dipasang.
-
-### Modul 2 — Galeri Explore, Pencarian, Filter GPS & Cache Offline (Anggota 2)
-- **Folder:** `lib/features/explore/`
-- **Kriteria Penerimaan:**
-  - Menampilkan daftar karya dari tabel `artworks` (status `active` dan `sold_out`) lengkap dengan pratinjau, judul, nama kreator, badge lisensi, dan harga (`Gratis` / `Rp ...`).
-  - Pencarian real-time/submit berdasarkan judul & deskripsi, filter kategori (5 kategori), serta filter jenis lisensi.
-  - Toggle **"Kreator Terdekat"** menggunakan `geolocator` untuk mengurutkan/menyaring karya berdasarkan jarak (km) dari lokasi pengguna.
-  - Data galeri terakhir disimpan ke `shared_preferences`; saat internet mati, daftar karya terakhir tetap tampil beserta banner informasi mode offline.
-
-### Modul 3 — Form Publish, Upload, GPS, Draf Lokal & Karyaku (Anggota 3)
-- **Folder:** `lib/features/publish/`
-- **Kriteria Penerimaan:**
-  - Form unggah menerima: gambar pratinjau, file asli karya, judul, deskripsi, kategori, jenis lisensi (`personal`/`commercial`/`exclusive`), dan harga (otomatis `0` & terkunci saat `personal`, wajib `> 0` saat berbayar).
-  - Tombol **"Deteksi Lokasi"** mengisi kota dan koordinat (`latitude`, `longitude`) dari GPS perangkat.
-  - Perubahan form otomatis tersimpan sebagai **Draf Lokal** di `shared_preferences` dan dapat dipulihkan saat membuka ulang form (serta dihapus otomatis setelah berhasil publish).
-  - Submit mengunggah pratinjau ke `rupaka-media/previews/` dan file asli ke `rupaka-media/assets/`, lalu insert ke `artworks` dan `artwork_assets`.
-  - Halaman **Karyaku** menampilkan seluruh karya milik pengguna login dengan opsi ubah judul/deskripsi/harga atau arsipkan (`archived`).
-
-### Modul 4 — Detail Karya, Watermark, Klaim Gratis, Checkout QRIS & Notifikasi (Anggota 4)
-- **Folder:** `lib/features/detail_checkout/`
-- **Kriteria Penerimaan:**
-  - Karya berbayar menampilkan pratinjau dengan `WatermarkOverlay` diagonal jika pengguna bukan pemilik dan belum berstatus `approved`.
-  - Menampilkan `LicenseSummaryCard` yang jelas sesuai `license_type` dan daftar ulasan terverifikasi.
-  - Karya `personal` (Rp 0) dapat diklaim instan → menerbitkan `RPK-YYYY-XXXXXX`, memicu notifikasi lokal, dan menampilkan tombol *"Traktir Kreator (QRIS)"* + rekomendasi karya berbayar kreator tersebut.
-  - Karya berbayar mengarah ke `CheckoutQrisScreen`: menampilkan gambar QRIS kreator, nominal harga, unggah bukti transfer ke `rupaka-media/payment-proofs/`, membuat order `pending`, dan memicu notifikasi lokal.
-  - Karya `sold_out` menampilkan badge *Sold Out* dan menonaktifkan tombol beli.
-
-### Modul 5 — Pesanan Masuk, Koleksi Saya (RLS), Sertifikat Offline & Verified Review (Anggota 5)
-- **Folder:** `lib/features/orders_collection/`
-- **Kriteria Penerimaan:**
-  - Halaman **Pesanan Masuk** menampilkan pesanan masuk untuk karya milik kreator login, termasuk pratinjau gambar bukti transfer.
-  - Aksi **Setujui** mengisi `license_code` (`RPK-YYYY-XXXXXX`), `status = 'approved'`, `verified_at = now()`, dan khusus `exclusive` otomatis mengubah `artworks.status = 'sold_out'`.
-  - Aksi **Tolak** mewajibkan `rejection_reason` sebelum mengubah `status = 'rejected'`.
-  - Halaman **Koleksi Saya** menampilkan karya milik pembeli (`orders.status = 'approved'`) dan mengambil `file_url` dari `artwork_assets` (yang hanya terbuka via RLS).
-  - Kartu **Sertifikat Lisensi Offline** tersimpan di `shared_preferences` dan tetap dapat dibuka lengkap dengan Kode Lisensi saat perangkat tanpa koneksi internet.
-  - Form **Verified Review** hanya aktif untuk pesanan `approved` yang belum diulas, menyimpan `rating` (1–5) dan `comment` ke tabel `reviews`.
+| Package | Kegunaan |
+|---|---|
+| `supabase_flutter` | Autentikasi, PostgREST, RPC, dan Storage `rupaka-media` |
+| `provider` | State management (`ChangeNotifier` + `ThemeProvider`) |
+| `image_picker` | Pemilihan gambar dari Kamera/Galeri (avatar, QRIS, pratinjau, bukti bayar) |
+| `file_picker` | Pemilihan file asli karya (`PNG`, `JPG`, `PDF`, `ZIP`) |
+| `geolocator` | Koordinat GPS & kalkulasi jarak Haversine |
+| `shared_preferences` | Penyimpanan lokal (tema, cache Explore, draf Publish, sertifikat offline) |
+| `cached_network_image` | Cache gambar pratinjau lokal agar tampil mulus saat offline |
+| `flutter_local_notifications` | Notifikasi lokal Android (termasuk izin `POST_NOTIFICATIONS` Android 13+) |
+| `google_fonts` | Tipografi `Space Grotesk`, `Archivo`, `JetBrains Mono` |
+| `intl` | Format mata uang Rupiah (`Rp`) & tanggal Indonesia |
+| `url_launcher` | Membuka tautan unduhan Signed URL file asli |
 
 ---
 
-## 8. Paket Flutter yang Disepakati (`pubspec.yaml`)
+## 8. Kriteria Penerimaan Tingkat Produk & Target Pengumpulan UAS
 
-Agar tidak terjadi konflik dependensi, paket utama yang digunakan bersama:
-- `supabase_flutter` — Auth, Database, Storage
-- `provider` — State management (`ChangeNotifier`)
-- `image_picker` — Kamera & Galeri
-- `geolocator` — GPS & perhitungan jarak
-- `shared_preferences` — Cache offline, draf form, sertifikat offline
-- `flutter_local_notifications` — Notifikasi lokal
-- `intl` — Format rupiah (`Rp`) dan tanggal Indonesia
-- `url_launcher` — Membuka tautan unduhan file asli / tautan eksternal
-
----
-
-## 9. Target Pengumpulan UAS (19 Desember 2026)
-
-1. **PDF Worksheet** (dokumentasi analisis, PRD, arsitektur, dan log AI Alur 11b).
-2. **Tautan Repositori GitHub** (`https://github.com/rendiwkus/rupaka`) dengan riwayat commit & PR dari kelima anggota.
-3. **File Rilis `app-release.apk`** (GitHub Releases / lampiran pengumpulan).
-4. **Video Demo 5–6 Menit** yang mendemonstrasikan seluruh alur utama (Auth, Explore + GPS + Offline, Publish + Draf, Detail Watermark + Klaim Gratis + Checkout QRIS + Notifikasi, Verifikasi Pesanan + Auto Sold Out + Koleksi RLS + Sertifikat Offline + Verified Review).
+Pengumpulan di E-Learning Undiksha paling lambat **19 Desember 2026** mencakup:
+1. **PDF Worksheet** (analisis, PRD, SRS, SDD, UI/UX Flow, dan log AI Alur 11b).
+2. **Tautan Repositori GitHub** (`https://github.com/rendiwkus/rupaka`) dengan kontribusi commit/PR dari seluruh 5 anggota.
+3. **Rilis `app-release.apk`** yang sudah teruji pada perangkat Android (Light & Dark Mode, online & offline).
+4. **Video Demo 5–6 Menit** menampilkan alur utuh dari Auth → Explore + GPS + Offline → Publish (`PNG/JPG/PDF/ZIP`) + Draf → Detail Watermark + Klaim Gratis + Traktir QRIS + Checkout QRIS + Notifikasi → Verifikasi Pesanan + Auto `sold_out` + Koleksi RLS + Sertifikat Offline + Verified Review.
