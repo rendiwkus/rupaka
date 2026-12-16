@@ -13,7 +13,7 @@
 | Anggota | Nama Lengkap | NIM | Modul Tanggung Jawab | Folder Kepemilikan | Task |
 |---|---|---|---|---|---|
 | **Anggota 1 (Ketua)** | **Rendi Wija Kusuma** | `2415051045` | Fondasi, Auth, Navigasi, Profil QRIS, Theme Light/Dark, About Tim & Rilis APK | `lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml` | `T01`–`T05` |
-| **Anggota 2** | **I Kadek Brilianta Prawira Arta** | `2415052013` | Galeri Explore, Pencarian, Filter Kategori/Lisensi, GPS Terdekat & Cache Offline | `lib/features/explore/` | `T06`–`T10` |
+| **Anggota 2** | **Kadek Brilianta Prawira Arta** | `2415052013` | Galeri Explore, Pencarian, Filter Kategori/Lisensi, GPS Terdekat & Cache Offline | `lib/features/explore/` | `T06`–`T10` |
 | **Anggota 3** | **Ni Komang Tri Lindyasari** | `2415051017` | Form Publish, Upload Pratinjau & File Asli (`PNG/JPG/PDF/ZIP`), GPS, Draf Lokal & Karyaku | `lib/features/publish/` | `T11`–`T15` |
 | **Anggota 4** | **Gena Anggarani** | `2415051038` | Detail Karya Watermark, Ringkasan Lisensi, Klaim Gratis + Traktir QRIS, Checkout QRIS & Notifikasi Lokal | `lib/features/detail_checkout/` | `T16`–`T20` |
 | **Anggota 5** | **I Ketut Alit Junaedi Wardana** | `2415051050` | Pesanan Masuk (Verifikasi + Auto `sold_out`), Koleksi Saya (RLS), Sertifikat Offline & Verified Review | `lib/features/orders_collection/` | `T21`–`T25` |
