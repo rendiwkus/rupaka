@@ -70,3 +70,22 @@
    git push -u origin feat/T07-explore-grid
    ```
 4. Buat **Pull Request** ke `main` di GitHub dan pastikan pengecekan CI (`flutter analyze` & `flutter test`) lulus.
+
+---
+
+## Penting: Cara Mengambil Update dari Anggota Lain (Sinkronisasi Git)
+
+Saat ada anggota tim yang melakukan `git push` atau merge ke GitHub, **file di VS Code / Antigravity IDE lokal kamu tidak akan berubah secara otomatis**. Kamu perlu menarik (*pull*) perubahan terbaru secara manual agar pekerjaan lokal tidak tertimpa mendadak.
+
+1. **Lewat Terminal:**
+   - Jika sedang di branch `main` atau sedang berada di branch fitur (`feat/TXX-...`) dan ingin mengambil update terbaru dari `main`:
+     ```bash
+     git pull origin main
+     ```
+2. **Lewat UI VS Code / Antigravity IDE:**
+   - Buka panel **Source Control** (`Ctrl+Shift+G`) → klik **`...` → Pull** (atau tombol **Sync Changes**).
+3. **Tips — Aktifkan Notifikasi Update (`Auto Fetch`):**
+   - Buka **Settings** (`Ctrl+,`) → cari `git.autofetch` → ubah ke **`all`** (atau **`true`**).
+   - IDE akan otomatis mengecek update di GitHub dan menampilkan indikator panah bawah (misal `↓ 2`) di pojok kiri bawah tanpa menimpa file lokal, sehingga kamu tahu kapan harus klik **Pull / Sync**.
+
+> **Kebiasaan wajib tim:** selalu jalankan `git pull origin main` setiap kali baru mulai ngoding dan sebelum membuka Pull Request.
