@@ -57,12 +57,12 @@ flowchart LR
 ### Anggota 1 (Ketua) — **Rendi Wija Kusuma** (`2415051045`)
 **Folder Kepemilikan:** `lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml`
 
-- [ ] **T01** *(FR-01)* — Setup `pubspec.yaml` (paket resmi di `docs/PRD.md`), konfigurasi izin Android 13+/14+ di `AndroidManifest.xml`, `EnvConfig`, `SupabaseConfig`, `AppColors` + `AppTheme` (**Light & Dark Mode**), `ThemeProvider`, 5 model di `lib/models/`, 3 core services (`LocationService`, `MediaPickerService`, `LocalNotificationService`), serta migrasi SQL + RLS + 3 RPC atomik di `supabase/`.
+- [ ] **T01** *(FR-01)* — Setup `pubspec.yaml` (paket resmi di `docs/PRD.md`), konfigurasi izin Android 13+/14+ & Deep Link OAuth (`io.rupaka.app://login-callback/`) di `AndroidManifest.xml`, `EnvConfig`, `SupabaseConfig`, `AppColors` + `AppTheme` (**Light & Dark Mode**), `ThemeProvider`, 5 model di `lib/models/`, 3 core services (`LocationService`, `MediaPickerService`, `LocalNotificationService`), serta migrasi SQL + RLS + 3 RPC atomik + trigger `on_auth_user_created` di `supabase/`.
   - **Branch:** `feat/T01-foundation-supabase-theme`
-- [ ] **T02** *(FR-02)* — Implementasi `AuthRepository`, `AuthProvider`, `LoginScreen`, dan `RegisterScreen` (termasuk auto-insert baris `profiles`).
-  - **Branch:** `feat/T02-auth-login-register`
-- [ ] **T03** *(FR-03)* — Implementasi `AppRouter`, `MainShellScreen` (Bottom Navigation 4 tab: Explore, Publish, Aktivitas, Profil), dan shared widgets di `lib/core/widgets/` (`WatermarkOverlay`, `LicenseBadge`, `RupakaEmptyState`, `RupakaErrorView`, `OfflineBanner`).
-  - **Branch:** `feat/T03-navigation-shared-widgets`
+- [ ] **T02** *(FR-02)* — Implementasi `WelcomeScreen` (Splash singkat + *Living Gallery Marquee* 2 baris + slogan *"Karya nyata. Lisensi jelas."* + flag `rupaka_welcome_seen_v1`), `AuthRepository` (Email + `signInWithOAuth` Google & Facebook, tanpa Apple), `AuthProvider`, `LoginScreen`, dan `RegisterScreen` (2 tombol logo bulat Google & Facebook `52×52dp`).
+  - **Branch:** `feat/T02-welcome-auth-oauth`
+- [ ] **T03** *(FR-03)* — Implementasi `AppRouter`, `MainShellScreen` (Bottom Navigation 4 tab: Explore, Publish, Aktivitas, Profil), dan **Shared UI & Motion Kit** di `lib/core/widgets/` (`RupakaShimmer`, `RupakaButton`, `showRupakaSheet`, `showRupakaDialog`, `showRupakaSnackBar`, `showRupakaImageLightbox`, `WatermarkOverlay`, `LicenseBadge`, `RupakaEmptyState`, `RupakaErrorView`, `OfflineBanner`).
+  - **Branch:** `feat/T03-navigation-shared-motion-kit`
 - [ ] **T04** *(FR-04)* — Implementasi `ProfileRepository`, `ProfileProvider`, `ProfileScreen` (edit profil + **toggle Light/Dark Mode**), dan `QrisSetupScreen` (unggah QRIS ke `rupaka-media/qris/{uid}/` + bingkai putih `#FFFFFF`).
   - **Branch:** `feat/T04-profile-qris-theme-toggle`
 - [ ] **T05** *(FR-05)* — Implementasi `AboutScreen` (tampilkan 5 anggota tim + NIM + peran + versi) dan verifikasi build `app-release.apk` via `flutter build apk --release --dart-define-from-file=env.json`.
@@ -139,7 +139,7 @@ flowchart LR
 Setiap anggota cukup mengganti `[TXX]` lalu menyalin prompt sesuai perannya ke AI coding agent (Antigravity / VS Code):
 
 ### Prompt Anggota 1 (Rendi Wija Kusuma — `T01`–`T05`)
-> Baca `AGENTS.md`, `docs/PRD.md`, `docs/SRS.md`, `docs/SDD.md`, `docs/UI_UX_FLOW.md`, dan `docs/TASKS.md`. Saya Anggota 1 (Rendi Wija Kusuma). Kerjakan task `[TXX]` hanya di folder kepemilikan saya (`lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml`). Ikuti pola `Screen → Provider → Repository`, token warna Light & Dark Mode di `UI_UX_FLOW.md`, dan prinsip Ponytail (minimal & bersih). Setelah selesai, jalankan `flutter analyze` dan ringkas hasil untuk `docs/ai-log/anggota-1.md`.
+> Baca `AGENTS.md`, `docs/PRD.md`, `docs/SRS.md`, `docs/SDD.md`, `docs/UI_UX_FLOW.md`, dan `docs/TASKS.md`. Saya Anggota 1 (Rendi Wija Kusuma). Kerjakan task `[TXX]` hanya di folder kepemilikan saya (`lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml`). Ikuti pola `Screen → Provider → Repository`, token warna Light & Dark Mode, Welcome Marquee, Login Email + 2 tombol logo bulat Google & Facebook (tanpa Apple), trigger `on_auth_user_created`, dan Shared UI & Motion Kit. Setelah selesai, jalankan `flutter analyze` dan ringkas hasil untuk `docs/ai-log/anggota-1.md`.
 
 ### Prompt Anggota 2 (I Kadek Brilianta Prawira Arta — `T06`–`T10`)
 > Baca `AGENTS.md`, `docs/PRD.md`, `docs/SRS.md`, `docs/SDD.md`, `docs/UI_UX_FLOW.md`, dan `docs/TASKS.md`. Saya Anggota 2 (I Kadek Brilianta Prawira Arta). Kerjakan task `[TXX]` hanya di `lib/features/explore/`. Gunakan model dari `lib/models/`, service dari `lib/core/services/`, dan token tema Light/Dark lewat `Theme.of(context)` tanpa warna hex hardcode. Pastikan 4 state UI (`Loading`, `Empty`, `Error`, `OfflineBanner`) berfungsi. Jalankan `flutter analyze` dan siapkan catatan untuk `docs/ai-log/anggota-2.md`.

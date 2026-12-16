@@ -515,6 +515,53 @@ revoke execute on function public.reject_rupaka_order(uuid, text) from public, a
 grant execute on function public.claim_free_artwork(uuid) to authenticated;
 grant execute on function public.approve_rupaka_order(uuid) to authenticated;
 grant execute on function public.reject_rupaka_order(uuid, text) to authenticated;
+
+-- TRIGGER: Auto-create baris profiles untuk pengguna Email maupun OAuth (Google & Facebook)
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_full_name text;
+  v_base_username text;
+  v_username text;
+begin
+  v_full_name := coalesce(
+    nullif(trim(new.raw_user_meta_data->>'full_name'), ''),
+    nullif(trim(new.raw_user_meta_data->>'name'), ''),
+    split_part(coalesce(new.email, 'kreator'), '@', 1)
+  );
+
+  v_base_username := regexp_replace(
+    lower(coalesce(nullif(trim(new.raw_user_meta_data->>'username'), ''), split_part(coalesce(new.email, 'user'), '@', 1))),
+    '[^a-z0-9_]',
+    '',
+    'g'
+  );
+  if length(v_base_username) < 3 then
+    v_base_username := 'rupaka';
+  end if;
+  v_username := v_base_username || '_' || substr(replace(new.id::text, '-', ''), 1, 6);
+
+  insert into public.profiles (id, full_name, username, avatar_url)
+  values (
+    new.id,
+    v_full_name,
+    v_username,
+    nullif(trim(coalesce(new.raw_user_meta_data->>'avatar_url', new.raw_user_meta_data->>'picture', '')), '')
+  )
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
 ```
 
 ---
@@ -570,13 +617,18 @@ Seluruh anggota tim wajib mengikuti nama kelas, file, dan method di bawah agar i
 - `lib/core/services/location_service.dart`: `getCurrentPosition()`, `calculateDistanceKm(lat1, lng1, lat2, lng2)` (rumus Haversine).
 - `lib/core/services/media_picker_service.dart`: `pickImage({required ImageSource source})`, `pickAssetFile()` (`allowedExtensions: ['png', 'jpg', 'jpeg', 'pdf', 'zip']`, validasi 5 MB / 25 MB).
 - `lib/core/services/local_notification_service.dart`: `init()`, `requestPermissionIfNeeded()`, `showTransactionNotification({required int id, required String title, required String body})`.
+- `lib/core/widgets/` (**Shared UI & Motion Kit — wajib dipakai Anggota 2–5**):
+  - `rupaka_shimmer.dart`: `RupakaShimmer`, `ExploreGridSkeleton`, `DetailSkeleton`, `OrderListSkeleton`.
+  - `rupaka_button.dart`: `RupakaButton` (`minHeight: 48`, built-in loading spinner, press scale `0.97`, `HapticFeedback.lightImpact()`).
+  - `rupaka_overlays.dart`: `showRupakaSheet(...)`, `showRupakaDialog(...)`, `showRupakaSnackBar(...)`, `showRupakaImageLightbox(...)` (`InteractiveViewer`).
+  - `watermark_overlay.dart`, `license_badge.dart`, `offline_banner.dart`, `rupaka_state_views.dart` (`RupakaEmptyState`, `RupakaErrorView`).
 - `lib/models/`: `ProfileModel`, `ArtworkModel`, `ArtworkAssetModel`, `OrderModel`, `ReviewModel` (lengkap `fromJson`, `toJson`, `copyWith`).
 
 ### 6.2. Kontrak 5 Modul Fitur
 
 | Modul | Repository (`data/`) | Provider (`presentation/providers/`) | Screens (`presentation/screens/`) |
 |---|---|---|---|
-| **1. `auth_profile`** (Rendi) | `AuthRepository`, `ProfileRepository` | `AuthProvider`, `ProfileProvider` | `LoginScreen`, `RegisterScreen`, `ProfileScreen`, `QrisSetupScreen`, `AboutScreen` |
+| **1. `auth_profile`** (Rendi) | `AuthRepository` (+ `signInWithOAuth` Google/Facebook, Deep Link `io.rupaka.app://login-callback/`), `ProfileRepository` | `AuthProvider`, `ProfileProvider` | `WelcomeScreen`, `LoginScreen`, `RegisterScreen`, `ProfileScreen`, `QrisSetupScreen`, `AboutScreen` |
 | **2. `explore`** (Brilianta) | `ExploreRepository`, `ExploreCacheService` | `ExploreProvider` | `ExploreScreen` |
 | **3. `publish`** (Tri Lindyasari) | `PublishRepository`, `DraftStorageService` | `PublishProvider`, `MyArtworksProvider` | `PublishScreen`, `MyArtworksScreen` |
 | **4. `detail_checkout`** (Gena) | `DetailCheckoutRepository` | `ArtworkDetailProvider`, `CheckoutProvider` | `ArtworkDetailScreen`, `CheckoutQrisScreen` |
@@ -591,6 +643,7 @@ Semua kunci lokal diberi versi agar mudah dimigrasi dan tidak saling menimpa ant
 | Key `shared_preferences` | Pemilik | Format Nilai | Kegunaan |
 |---|---|---|---|
 | `rupaka_theme_mode_v1` | Anggota 1 (`ThemeProvider`) | String (`'light'` / `'dark'` / `'system'`) | Preferensi Light/Dark Mode |
+| `rupaka_welcome_seen_v1` | Anggota 1 (`AppRouter` / `WelcomeScreen`) | Boolean (`true` / `false`) | Menandai pengguna sudah melihat `WelcomeScreen` saat pertama instal |
 | `rupaka_explore_cache_v1` | Anggota 2 (`ExploreCacheService`) | JSON Object `{ "updatedAt": ISO8601, "items": [ArtworkModel...] }` (maks 50 item) | Galeri *Explore* offline |
 | `rupaka_publish_draft_v1` | Anggota 3 (`DraftStorageService`) | JSON Object `{ "title", "description", "category", "licenseType", "price", "city", "latitude", "longitude", "savedAt" }` | Auto-save draf form Publish |
 | `rupaka_offline_certs_v1` | Anggota 5 (`CollectionRepository`) | JSON Array `[{ "orderId", "licenseCode", "artworkTitle", "creatorName", "buyerName", "licenseType", "verifiedAt", "previewSignedUrl" }]` | Kartu *Sertifikat Lisensi Offline* |

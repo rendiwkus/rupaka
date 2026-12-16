@@ -41,7 +41,9 @@
 ## 3. Ruang Lingkup (In-Scope & Out-of-Scope)
 
 ### In-Scope (Wajib Selesai)
-- Autentikasi email/password Supabase + profil pengguna + unggah gambar QRIS kreator + **toggle Light Mode & Dark Mode** di halaman Profil.
+- **Welcome Screen** (*Living Gallery Marquee* 2 baris + slogan *"Karya nyata. Lisensi jelas."*) sebelum Login/Register.
+- Autentikasi **Email/Password + OAuth Google & Facebook** (tombol logo bulat via Supabase OAuth + trigger auto-create `profiles`) + profil pengguna + unggah gambar QRIS kreator + **toggle Light Mode & Dark Mode** di halaman Profil.
+- **Sistem Animasi, Shimmer Loading & Pop-up Terpusat** (`RupakaShimmer`, `RupakaButton`, `showRupakaSheet`, `showRupakaDialog`, `showRupakaSnackBar`, `showRupakaImageLightbox`) di `lib/core/widgets/` agar seluruh 13 layar tampil konsisten kelas studio.
 - Galeri *Explore* dengan pencarian, filter kategori (5 kategori), filter lisensi/harga, filter **Kreator Terdekat (GPS)**, dan **Cache Offline** (metadata + cache gambar).
 - Form *Publish* karya: pratinjau gambar (`image_picker`), file asli gambar/dokumen/arsip (`PNG`, `JPG`, `PDF`, `ZIP` via `file_picker`), 3 pilihan lisensi, deteksi lokasi GPS, **Draf Lokal**, dan pengelolaan **Karyaku**.
 - Halaman Detail Karya dengan **Watermark Diagonal** (`RUPAKA • PREVIEW`) pada karya berbayar yang belum dimiliki, ringkasan hak lisensi, alur **Klaim Gratis** (+ tombol sukarela *"Traktir Kreator (QRIS)"* & rekomendasi karya berbayar kreator), layar **Checkout QRIS** + unggah bukti transfer, dan **Notifikasi Lokal**.
@@ -50,6 +52,7 @@
 - Halaman *About* Tim (daftar 5 anggota + NIM) dan build rilis `app-release.apk`.
 
 ### Out-of-Scope (Dilarang Dikerjakan — Prinsip Ponytail)
+- **Sign in with Apple** (membutuhkan Apple Developer Program berbayar \$99/tahun — fokus ke Email + Google + Facebook).
 - Payment gateway otomatis (Midtrans/Xendit) — pembayaran memakai QRIS kreator + verifikasi manual bukti transfer.
 - Chat real-time antar pengguna.
 - Dompet internal / *escrow* / pencairan saldo otomatis.
@@ -123,10 +126,11 @@ Aturan berikut wajib identik di seluruh kode UI, Provider, Repository, RLS, dan 
 
 ---
 
-## 6. Standar Desain UI (Ringkasan — Detail di `docs/UI_UX_FLOW.md`)
+## 6. Standar Desain UI & Motion (Ringkasan — Detail di `docs/UI_UX_FLOW.md`)
 
 - **Tema Ganda:** Mendukung **Light Mode** (*Warm Paper Gallery*: latar `#FAF8F5`, permukaan `#FFFFFF`, aksen Terracotta `#C84B31`) dan **Dark Mode** (*Warm Obsidian Studio*: latar `#121110`, permukaan `#1C1B19`, aksen Terracotta terang `#E56B4E`) dengan toggle di halaman Profil.
 - **Tipografi:** `Space Grotesk` (judul/heading), `Archivo` (body/label), `JetBrains Mono` (Kode Lisensi `RPK-YYYY-XXXXXX` & nominal Rupiah).
+- **Animasi, Loading & Pop-up Seragam:** Memakai *Shared UI & Motion Kit* di `lib/core/widgets/` (Shimmer Skeleton, tombol dengan loading + haptic bawaan, Modal Bottom Sheet, Confirmation Dialog khusus aksi kritis, Floating Toast, Full-Screen Lightbox `InteractiveViewer`, Hero transition, dan Upload Progress 3 tahap).
 - **Anti-Slop:** Dilarang hardcode warna hex di fitur, dilarang gradien ungu-biru AI, dilarang *nested cards*, dilarang emoji sebagai ikon UI, dilarang metrik palsu. Wajib menangani 4 state (`Loading`, `Empty`, `Error` + *Coba Lagi*, `Offline Banner`).
 
 ---

@@ -62,10 +62,12 @@ Seluruh widget fitur **wajib** mengambil warna dari `Theme.of(context)` / eksten
 
 ```mermaid
 flowchart LR
-    SPLASH["Splash / Session Check"] -->|Belum Login| LOGIN["LoginScreen"]
+    SPLASH["Splash (0,9s Brand Reveal)"] -->|Belum Pernah Lihat Welcome| WELCOME["WelcomeScreen (Living Gallery Marquee + Slogan)"]
+    SPLASH -->|Sudah Pernah & Belum Login| LOGIN["LoginScreen (Email + Google & FB)"]
+    WELCOME -->|Mulai / Masuk| LOGIN
     LOGIN <--> REG["RegisterScreen"]
     SPLASH -->|Sudah Login| SHELL["MainShellScreen (Bottom Nav 4 Tab)"]
-    LOGIN -->|Sukses| SHELL
+    LOGIN -->|Sukses / OAuth Callback| SHELL
 
     subgraph TABS["4 Tab Utama"]
         T1["Tab 1: ExploreScreen (Anggota 2)"]
@@ -142,12 +144,13 @@ flowchart TD
 
 ---
 
-## 4. Spesifikasi Tata Letak 12 Layar Utama
+## 4. Spesifikasi Tata Letak 13 Layar Utama
 
 | # | Layar | Pemilik | Fokus Tunggal & Komponen Kunci | Catatan Light/Dark & State Wajib |
 |---|---|---|---|---|
-| 1 | `LoginScreen` | Anggota 1 | Logo tipografi **Rupaka**, form email/password, tombol *Masuk* (`primary`), tautan *Daftar*. | Error validasi inline + loading pada tombol (tidak blokir layar penuh). |
-| 2 | `RegisterScreen` | Anggota 1 | Form `full_name`, `username`, `email`, `password` + konfirmasi, tombol *Buat Akun*. | Cek keunikan username & feedback error ramah Bahasa Indonesia. |
+| 0 | `WelcomeScreen` | Anggota 1 | Brief Splash `0,9s` → 1 layar penuh: **58% atas** berupa *Living Gallery Marquee* 2 baris berlawanan arah (gradasi pudar halus di tepi atas & bawah); **42% bawah** menampilkan logo **Rupaka**, slogan **"Karya nyata. Lisensi jelas."**, 1 kalimat penjelas, tombol *Mulai Sekarang* (`primary`), dan *Sudah punya akun? Masuk*. | Flag `rupaka_welcome_seen_v1` disimpan di `shared_preferences`; hormati `disableAnimationsOf(context)`. |
+| 1 | `LoginScreen` | Anggota 1 | Header logo **Rupaka**, mode tab *Masuk/Daftar*, form email/password (dengan toggle visibilitas sandi), tombol *Masuk dengan Email* (`RupakaButton`), divider *"atau lanjutkan dengan"*, dan **2 tombol logo bulat sejajar (`52×52dp`, celah `14dp`) untuk Google & Facebook** (tanpa Apple). | Error validasi inline + spinner di dalam tombol/lingkaran OAuth (tidak memblokir seluruh layar). |
+| 2 | `RegisterScreen` | Anggota 1 | Form `full_name`, `username`, `email`, `password` + konfirmasi, tombol *Buat Akun*, serta **2 tombol logo bulat Google & Facebook** untuk pendaftaran cepat. | Trigger DB `on_auth_user_created` otomatis membuat baris `profiles`; feedback error Bahasa Indonesia. |
 | 3 | `ProfileScreen` | Anggota 1 | Header profil (avatar, nama, `@username`, kota), **Switch Dark Mode**, kartu status QRIS (*Terpasang* / *Belum Diatur*) → `QrisSetupScreen`, pintasan *Karyaku*, *Tentang Rupaka*, *Keluar*. | Toggle tema langsung memanggil `ThemeProvider.toggleTheme()` tanpa restart app. |
 | 4 | `QrisSetupScreen` | Anggota 1 | Pratinjau gambar QRIS (latar putih khusus area QR agar selalu terbaca scanner walau Dark Mode!), tombol pilih dari Galeri/Kamera, tombol *Simpan QRIS*. | **Penting:** container gambar QRIS wajib memakai latar putih `#FFFFFF` + padding `12dp` di Light maupun Dark Mode agar kode QR mudah dipindai! |
 | 5 | `AboutScreen` | Anggota 1 | Deskripsi Rupaka, versi aplikasi, institusi (*UAS Pemrograman Mobile — Undiksha*), daftar 5 anggota tim + NIM + peran. | Tampil rapi dengan divider 1px, tanpa kartu bertumpuk. |
@@ -161,11 +164,41 @@ flowchart TD
 
 ---
 
-## 5. Checklist Anti-Slop Sebelum PR (Wajib Lulus di Setiap Layar)
+## 5. Sistem Animasi, Loading, Pop-up & Shared Feedback Kit
+
+Agar seluruh 13 layar terasa seragam kelas studio (desainer & editor), **Anggota 1 (`T03`)** menyediakan helper terpusat di `lib/core/widgets/` dan **Anggota 2–5 wajib memanggilnya** (dilarang membuat `CircularProgressIndicator` polos di tengah layar atau `AlertDialog` kaku sendiri-sendiri).
+
+### 5.1. Kontrak Kurva & Durasi Animasi
+
+| Pola Interaksi | Durasi & Kurva | Implementasi Flutter |
+|---|---|---|
+| **Shimmer Skeleton Loading** | `1250ms` `Curves.linear` | `RupakaShimmer` (`ExploreGridSkeleton`, `DetailSkeleton`, `OrderListSkeleton`) |
+| **Card Staggered Reveal** | `360ms` `Curves.easeOutExpo` + `35–45ms`/kartu | `TweenAnimationBuilder` pada `ArtworkCard` |
+| **Button Press & Inline Loading** | `140ms` scale `0.97` + `HapticFeedback.lightImpact()` | `RupakaButton` (`minHeight: 48`, spinner internal saat `isLoading: true`) |
+| **Explore → Detail Transition** | `320ms` `Curves.easeOutExpo` | `Hero(tag: 'artwork-${art.id}')` pada gambar pratinjau |
+| **Modal Bottom Sheet** | `320ms` `Curves.easeOutExpo` | `showRupakaSheet` (radius atas `20dp`, drag-handle tengah) |
+| **Confirmation Dialog** | `240ms` `Curves.easeOutBack` (pop halus) | `showRupakaDialog` (khusus aksi kritis/destruktif) |
+| **Floating Toast / SnackBar** | `260ms` `Curves.easeOutExpo` | `showRupakaSnackBar` (`SnackBarBehavior.floating`, radius `10dp`, indikator warna semantik) |
+| **Full-Screen Lightbox Zoom** | `220ms` fade + pinch-to-zoom | `showRupakaImageLightbox` (`InteractiveViewer`, tetap ber-watermark untuk karya berbayar) |
+| **Upload Progress 3 Tahap** | `360ms` `Curves.easeOutExpo` | `LinearProgressIndicator` + label langkah (*Pratinjau → File Asli → Simpan Katalog*) di `PublishScreen` |
+| **Collapsible Offline Banner** | `260ms` `Curves.easeOutExpo` | `AnimatedSize` + `AnimatedOpacity` pada `OfflineBanner` |
+
+> **Aksesibilitas Gerak:** Cek `MediaQuery.disableAnimationsOf(context)` — jika aktif, matikan stagger & marquee agar ramah pengguna sensitif gerak.
+
+### 5.2. Hierarki 4 Jenis Pop-up / Overlay (Jangan Salah Pilih!)
+1. **Modal Bottom Sheet (`showRupakaSheet`):** Untuk konten kontekstual kaya interaksi — Modal Sukses Klaim Gratis (Kode `RPK-YYYY-XXXXXX` + tombol salin `Salin → Disalin` + tombol *Traktir Kreator QRIS* + rekomendasi berbayar), `TraktirQrisSheet`, pilihan sumber Kamera/Galeri, dan form *Verified Review*.
+2. **Confirmation Dialog (`showRupakaDialog`):** **Hanya** untuk aksi kritis/berisiko — Konfirmasi *Setujui Pesanan Eksklusif* (peringatan otomatis `Sold Out`), Dialog *Tolak Pesanan* (wajib alasan ≥ 5 karakter), *Arsipkan Karya*, dan *Logout*.
+3. **Floating Toast (`showRupakaSnackBar`):** Umpan balik singkat non-blokir (*"Kode disalin"*, *"Draf tersimpan"*, *"QRIS diperbarui"*).
+4. **Full-Screen Lightbox (`showRupakaImageLightbox`):** Zoom pratinjau karya di Detail dan zoom bukti transfer QRIS di *Pesanan Masuk*.
+
+---
+
+## 6. Checklist Anti-Slop Sebelum PR (Wajib Lulus di Setiap Layar)
 
 - [ ] Tidak ada warna hex hardcode di `lib/features/**` — semua lewat `Theme.of(context)` / `AppColors`.
 - [ ] Sudah diuji di **Light Mode** dan **Dark Mode** (termasuk bingkai QRIS tetap putih `#FFFFFF`).
+- [ ] Menggunakan **Shared UI & Motion Kit** (`RupakaShimmer`, `RupakaButton`, `showRupakaSheet`, `showRupakaDialog`, `showRupakaSnackBar`, `showRupakaImageLightbox`) — tanpa spinner polos di layar kosong.
 - [ ] Tidak ada gradien ungu-biru generik, tidak ada *nested cards* (`Card` di dalam `Card`), tidak ada emoji sebagai ikon UI.
 - [ ] Tidak ada angka/metrik palsu (*dummy counters*).
-- [ ] Semua 4 state ditangani: `Loading`, `Empty` (dengan CTA), `Error` (dengan *Coba Lagi*), dan `OfflineBanner` (pada Explore & Koleksi/Sertifikat).
-- [ ] Semua tombol/chip memiliki area sentuh minimal `48dp` dan jarak antar-elemen minimal `8dp`.
+- [ ] Semua 4 state ditangani: `Loading` (Shimmer), `Empty` (dengan CTA), `Error` (dengan *Coba Lagi*), dan `OfflineBanner` (pada Explore & Koleksi/Sertifikat).
+- [ ] Semua tombol/chip memiliki area sentuh minimal `48dp` (tombol OAuth bulat `52×52dp`) dan jarak antar-elemen minimal `8dp`.

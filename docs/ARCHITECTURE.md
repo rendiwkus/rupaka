@@ -15,10 +15,11 @@
 4. `orders` — Klaim gratis & transaksi berbayar (`pending` / `approved` / `rejected`, `license_code` format `RPK-YYYY-XXXXXX`, `rejection_reason`).
 5. `reviews` — *Verified Review* (`rating` 1–5, `comment`), **dikunci RLS** hanya untuk pembeli `approved` (1 ulasan per `order_id`).
 
-**3 RPC Wajib (Anti Race Condition & Anti Bypass):**
+**3 RPC Wajib + 1 Trigger OAuth (Anti Race Condition & Anti Bypass):**
 - `claim_free_artwork(p_artwork_id)` — Klaim instan karya `personal` (Rp 0).
 - `approve_rupaka_order(p_order_id)` — Persetujuan kreator + penerbitan `RPK-YYYY-XXXXXX` + otomatis ubah `exclusive` menjadi `sold_out` & tolak order `pending` lain.
 - `reject_rupaka_order(p_order_id, p_reason)` — Penolakan kreator dengan alasan wajib ≥ 5 karakter.
+- Trigger `on_auth_user_created` (`handle_new_user()`) — Otomatis membuat baris `profiles` saat user mendaftar via Email maupun OAuth **Google / Facebook** (Deep Link `io.rupaka.app://login-callback/`).
 
 ## 3. Storage Bucket `rupaka-media` (Privat + RLS Storage)
 - `avatars/{user_id}/` (maks 5 MB)
