@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/services/location_service.dart';
 import '../../../../core/services/media_picker_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -33,11 +34,13 @@ class PublishScreen extends StatelessWidget {
     this.publishProvider,
     this.previewPicker,
     this.assetPicker,
+    this.locationService,
   });
 
   final PublishProvider? publishProvider;
   final PublishPreviewPicker? previewPicker;
   final PublishAssetPicker? assetPicker;
+  final LocationService? locationService;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +50,7 @@ class PublishScreen extends StatelessWidget {
         child: _PublishScreenBody(
           previewPicker: previewPicker,
           assetPicker: assetPicker,
+          locationService: locationService,
         ),
       );
     }
@@ -62,6 +66,7 @@ class PublishScreen extends StatelessWidget {
       return _PublishScreenBody(
         previewPicker: previewPicker,
         assetPicker: assetPicker,
+        locationService: locationService,
       );
     }
 
@@ -70,6 +75,7 @@ class PublishScreen extends StatelessWidget {
       child: _PublishScreenBody(
         previewPicker: previewPicker,
         assetPicker: assetPicker,
+        locationService: locationService,
       ),
     );
   }
@@ -79,10 +85,12 @@ class _PublishScreenBody extends StatefulWidget {
   const _PublishScreenBody({
     this.previewPicker,
     this.assetPicker,
+    this.locationService,
   });
 
   final PublishPreviewPicker? previewPicker;
   final PublishAssetPicker? assetPicker;
+  final LocationService? locationService;
 
   @override
   State<_PublishScreenBody> createState() => _PublishScreenBodyState();
@@ -93,6 +101,7 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _priceController = TextEditingController(text: '0');
+  final _cityController = TextEditingController();
 
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -100,7 +109,13 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
   PublishMediaFile? _assetFile;
   ArtworkCategory _category = ArtworkCategory.ilustrasi;
   LicenseType _licenseType = LicenseType.personal;
+  double? _latitude;
+  double? _longitude;
+  bool _isDetectingLocation = false;
   bool _showMediaErrors = false;
+
+  LocationService get _locationService =>
+      widget.locationService ?? const LocationService();
 
   @override
   void initState() {
@@ -113,6 +128,7 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
     _titleController.dispose();
     _descriptionController.dispose();
     _priceController.dispose();
+    _cityController.dispose();
     super.dispose();
   }
 
@@ -316,6 +332,62 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
     await _checkCreatorQris();
   }
 
+  Future<void> _detectLocation() async {
+    if (_isDetectingLocation || context.read<PublishProvider>().isSubmitting) {
+      return;
+    }
+
+    setState(() => _isDetectingLocation = true);
+    try {
+      final position = await _locationService.getCurrentPosition();
+      if (!mounted) return;
+      setState(() {
+        _latitude = position.latitude;
+        _longitude = position.longitude;
+      });
+      showRupakaSnackBar(
+        context,
+        message: 'Koordinat lokasi GPS berhasil dideteksi.',
+        type: RupakaSnackBarType.success,
+      );
+    } on LocationException catch (error) {
+      if (!mounted) return;
+      showRupakaSnackBar(
+        context,
+        message:
+            '${error.message} Anda tetap dapat mengetik nama kota secara manual.',
+        type: RupakaSnackBarType.warning,
+        actionLabel: (error.isPermanentlyDenied || error.isServiceDisabled)
+            ? 'Pengaturan'
+            : null,
+        onAction: error.isPermanentlyDenied
+            ? () => _locationService.openAppSettings()
+            : (error.isServiceDisabled
+                ? () => _locationService.openLocationSettings()
+                : null),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      showRupakaSnackBar(
+        context,
+        message:
+            'Lokasi GPS belum dapat dideteksi. Anda tetap dapat mengetik kota secara manual.',
+        type: RupakaSnackBarType.warning,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isDetectingLocation = false);
+      }
+    }
+  }
+
+  void _clearDetectedCoordinates() {
+    setState(() {
+      _latitude = null;
+      _longitude = null;
+    });
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     setState(() => _showMediaErrors = true);
@@ -362,6 +434,7 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
 
     final price =
         _licenseType.isPaid ? int.parse(_priceController.text.trim()) : 0;
+    final cityText = _cityController.text.trim();
 
     final created = await provider.publishArtwork(
       creatorId: creatorId,
@@ -372,6 +445,9 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
       price: price,
       preview: preview,
       asset: asset,
+      city: cityText.isEmpty ? null : cityText,
+      latitude: _latitude,
+      longitude: _longitude,
     );
 
     if (!mounted) return;
@@ -397,11 +473,14 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
     _titleController.clear();
     _descriptionController.clear();
     _priceController.text = '0';
+    _cityController.clear();
     setState(() {
       _previewFile = null;
       _assetFile = null;
       _category = ArtworkCategory.ilustrasi;
       _licenseType = LicenseType.personal;
+      _latitude = null;
+      _longitude = null;
       _showMediaErrors = false;
     });
     context.read<PublishProvider>().resetProgress();
@@ -641,9 +720,53 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
                   onSetupPressed: _openQrisSetup,
                 ),
               ],
+              const SizedBox(height: 22),
+
+              // 5. Lokasi Kreator (Opsional, untuk fitur "Kreator Terdekat")
+              Text('Lokasi Kreator (Opsional)', style: textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                'Membantu pembeli menemukan karya Anda pada fitur Kreator Terdekat.',
+                style: textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Kota / Daerah',
+                style: textTheme.labelLarge?.copyWith(color: colors.textPrimary),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                key: const Key('publish-city-field'),
+                controller: _cityController,
+                enabled: !isSubmitting,
+                textInputAction: TextInputAction.done,
+                style: textTheme.bodyMedium?.copyWith(color: colors.textPrimary),
+                decoration: const InputDecoration(
+                  hintText: 'Contoh: Singaraja, Denpasar, Bandung',
+                  prefixIcon: Icon(Icons.location_city_outlined),
+                ),
+              ),
+              const SizedBox(height: 10),
+              RupakaButton(
+                key: const Key('detect-gps-button'),
+                label: 'Deteksi Lokasi GPS',
+                icon: Icons.my_location_rounded,
+                variant: RupakaButtonVariant.secondary,
+                isLoading: _isDetectingLocation,
+                onPressed: isSubmitting ? null : _detectLocation,
+              ),
+              if (_latitude != null && _longitude != null) ...[
+                const SizedBox(height: 10),
+                _LocationStatusChip(
+                  latitude: _latitude!,
+                  longitude: _longitude!,
+                  enabled: !isSubmitting,
+                  onClear: _clearDetectedCoordinates,
+                ),
+              ],
               const SizedBox(height: 24),
 
-              // 5. Progress 3 Tahap & Tombol Publikasikan
+              // 6. Progress 3 Tahap & Tombol Publikasikan
               if (isSubmitting) ...[
                 _PublishProgressCard(
                   progress: publishProvider.uploadProgress,
@@ -1054,6 +1177,74 @@ class _PublishProgressCard extends StatelessWidget {
               backgroundColor: colors.surfaceVariant,
               color: colors.primary,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LocationStatusChip extends StatelessWidget {
+  const _LocationStatusChip({
+    required this.latitude,
+    required this.longitude,
+    required this.enabled,
+    required this.onClear,
+  });
+
+  final double latitude;
+  final double longitude;
+  final bool enabled;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.rupakaColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      key: const Key('gps-coordinates-status'),
+      padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+      decoration: BoxDecoration(
+        color: colors.success.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        border: Border.all(color: colors.success.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.gps_fixed_rounded, size: 18, color: colors.success),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Koordinat GPS terdeteksi',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  '${latitude.toStringAsFixed(4)}, ${longitude.toStringAsFixed(4)}',
+                  style: AppTheme.monoStyle(
+                    context,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: colors.success,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Hapus koordinat GPS',
+            constraints: const BoxConstraints(
+              minWidth: AppTheme.minTouchTarget,
+              minHeight: AppTheme.minTouchTarget,
+            ),
+            onPressed: enabled ? onClear : null,
+            icon: Icon(Icons.close_rounded, size: 18, color: colors.textSecondary),
           ),
         ],
       ),
