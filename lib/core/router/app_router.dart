@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../features/auth_profile/presentation/providers/auth_provider.dart';
+import '../../features/auth_profile/presentation/screens/about_screen.dart';
 import '../../features/auth_profile/presentation/screens/login_screen.dart';
 import '../../features/auth_profile/presentation/screens/qris_setup_screen.dart';
 import '../../features/auth_profile/presentation/screens/register_screen.dart';
@@ -117,12 +118,7 @@ abstract final class AppRouter {
       case AppRoutes.about:
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => const _PendingRouteScreen(
-            title: 'Tentang Rupaka',
-            description:
-                'Informasi tim pengembang akan tersedia setelah T05 di-merge.',
-            icon: Icons.info_outline_rounded,
-          ),
+          builder: (_) => const AboutScreen(),
         );
       default:
         return MaterialPageRoute<void>(

@@ -123,3 +123,23 @@
   - `flutter test` lulus **19/19** test (termasuk edit profil, toggle tema instan, serta validasi bingkai putih `#FFFFFF` + padding `12dp` `QrisSetupScreen` pada Dark Mode).
 - **Catatan / Koreksi Manual:**
   - Mengganti `Row` header kartu QRIS ke `Wrap` agar bebas overflow di lebar 390px dan memperluas area sentuh tombol edit avatar menjadi `48×48dp` sesuai standar aksesibilitas Android.
+
+---
+
+### [2026-12-17] — T05 (FR-05: Halaman About Tim & Verifikasi Build Release APK)
+- **Tujuan:** Membangun `AboutScreen` (deskripsi Rupaka, versi `1.0.0`, institusi Undiksha, dan daftar 5 anggota tim + NIM + peran), menghubungkannya ke `AppRouter`, melakukan audit anti-slop final, serta memverifikasi build `app-release.apk`.
+- **Dokumen Acuan:** `AGENTS.md`, `docs/PRD.md`, `docs/SRS.md` (`FR-05`), `docs/UI_UX_FLOW.md` (Layar #5), `docs/prompts/prompt-anggota-1-rendi.md`
+- **Prompt / Instruksi ke AI:** Mengerjakan penuh sisa task Anggota 1 (`T04` & `T05`) sesuai seluruh aturan `AGENTS.md` dan skill aktif (`ponytail`, `hallmark`, `ui-ux-pro-max`, `design-taste-frontend`, `supabase`).
+- **File yang Dibuat / Diubah:**
+  - `lib/features/auth_profile/presentation/screens/about_screen.dart` (border `1px`, divider tipis tanpa nested cards, Light/Dark Mode penuh, versi `v1.0.0`, institusi Undiksha, daftar 5 anggota tim + NIM `JetBrains Mono` + peran)
+  - `lib/core/router/app_router.dart` (menghubungkan `AppRoutes.about` ke `AboutScreen`)
+  - `lib/features/auth_profile/presentation/screens/profile_screen.dart` (penyelarasan label tema aktif `Botanical Cream` / `Deep Forest Night` sesuai `app_colors.dart` & `AGENTS.md`)
+  - `android/build.gradle.kts` (menyelaraskan `desugar_jdk_libs` ke `2.1.4` bagi seluruh subproject agar `generateReleaseLintModel` pada `:flutter_local_notifications` tidak gagal/konflik saat build rilis)
+  - `test/widget/about_screen_test.dart`
+- **Verifikasi:**
+  - Audit anti-slop pada seluruh `lib/**/*.dart`: 0 warna hex hardcode di luar `lib/core/theme/app_colors.dart`, 0 pemanggilan Supabase dari Screen/Widget (terisolasi di `supabase_config.dart`, `auth_repository.dart`, `profile_repository.dart`), tanpa nested cards, tanpa emoji sebagai ikon UI.
+  - `flutter analyze` menghasilkan **No issues found!** (0 error, 0 warning, 0 info).
+  - `flutter test` lulus **20/20** test.
+  - Build rilis terverifikasi: `flutter build apk --release --target-platform android-arm64 --dart-define-from-file=env.json` → **`√ Built build\app\outputs\flutter-apk\app-release.apk (19.0MB)`**.
+- **Catatan / Koreksi Manual:**
+  - Artifact SDK lokal `android-arm-release\windows-x64\gen_snapshot.exe` (32-bit) belum terunduh lengkap di mesin lokal sehingga build rilis diverifikasi pada `android-arm64` (standar perangkat Android 64-bit modern); jika butuh fat APK 32-bit + 64-bit, jalankan `flutter precache --android --force` saat online lalu jalankan `flutter build apk --release --dart-define-from-file=env.json`.

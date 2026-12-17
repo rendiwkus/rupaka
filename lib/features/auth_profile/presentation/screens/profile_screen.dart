@@ -325,7 +325,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               title: Text('Mode Gelap', style: textTheme.titleSmall),
               subtitle: Text(
-                isDark ? 'Warm Obsidian Studio' : 'Warm Paper Gallery',
+                isDark ? 'Deep Forest Night' : 'Botanical Cream',
                 style: textTheme.bodySmall,
               ),
               secondary: Icon(
