@@ -18,7 +18,10 @@ import 'package:project_uas_pemrograman_mobile/core/widgets/rupaka_shimmer.dart'
 import 'package:project_uas_pemrograman_mobile/core/widgets/rupaka_state_views.dart';
 import 'package:project_uas_pemrograman_mobile/core/widgets/watermark_overlay.dart';
 import 'package:project_uas_pemrograman_mobile/features/auth_profile/data/auth_repository.dart';
+import 'package:project_uas_pemrograman_mobile/features/auth_profile/data/profile_repository.dart';
 import 'package:project_uas_pemrograman_mobile/features/auth_profile/presentation/providers/auth_provider.dart';
+import 'package:project_uas_pemrograman_mobile/features/auth_profile/presentation/providers/profile_provider.dart';
+import 'package:project_uas_pemrograman_mobile/models/profile_model.dart';
 
 class _SignedInAuthRepository extends AuthRepository {
   _SignedInAuthRepository({required this.signedIn});
@@ -39,6 +42,18 @@ class _SignedInAuthRepository extends AuthRepository {
 
   @override
   Stream<AuthState> get authStateChanges => const Stream<AuthState>.empty();
+}
+
+class _StubProfileRepository extends ProfileRepository {
+  @override
+  Future<ProfileModel?> fetchProfile(String userId) async {
+    return ProfileModel(
+      id: userId,
+      fullName: 'Rendi Wija Kusuma',
+      username: 'rendi_kus',
+      city: 'Singaraja',
+    );
+  }
 }
 
 void main() {
@@ -202,6 +217,9 @@ void main() {
       final authProvider = AuthProvider(
         repository: _SignedInAuthRepository(signedIn: true),
       );
+      final profileProvider = ProfileProvider(
+        repository: _StubProfileRepository(),
+      );
       await authProvider.initialize();
 
       await tester.pumpWidget(
@@ -209,6 +227,9 @@ void main() {
           providers: [
             ChangeNotifierProvider<ThemeProvider>.value(value: themeProvider),
             ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+            ChangeNotifierProvider<ProfileProvider>.value(
+              value: profileProvider,
+            ),
           ],
           child: MaterialApp(
             theme: AppTheme.light(),
@@ -219,7 +240,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.byType(MainShellScreen), findsOneWidget);
       expect(find.text('Explore'), findsWidgets);
@@ -229,13 +250,14 @@ void main() {
 
       // Pindah ke tab Profil dan uji toggle tema
       await tester.tap(find.text('Profil'));
-      await tester.pump();
-      expect(find.text('rendi@undiksha.ac.id'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Rendi Wija Kusuma'), findsWidgets);
 
       await tester.tap(find.text('Mode Gelap'));
       await tester.pump();
       expect(themeProvider.themeMode, ThemeMode.dark);
 
+      profileProvider.dispose();
       authProvider.dispose();
     });
   });

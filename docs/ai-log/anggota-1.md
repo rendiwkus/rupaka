@@ -104,3 +104,22 @@
 - **Perbaikan Build Android (AGP 9 / Flutter 3.50):**
   - Mengatasi error `:file_picker:checkDebugAarMetadata` (`compileSdk 34 < 36` terhadap `:flutter_plugin_android_lifecycle`) dengan menambahkan penyesuaian `compileSdk >= 36` menggunakan AGP Variant API (`LibraryAndroidComponentsExtension.finalizeDsl`) pada `android/build.gradle.kts`.
   - Verifikasi: `flutter build apk --debug --dart-define-from-file=env.json` berhasil membangun `build\app\outputs\flutter-apk\app-debug.apk` (exit code 0).
+
+---
+
+### [2026-12-17] — T04 (FR-04: Profil Pengguna, Unggah QRIS & Toggle Light/Dark Mode)
+- **Tujuan:** Membangun modul profil pengguna & QRIS kreator (`ProfileRepository`, `ProfileProvider`, `ProfileScreen`, `QrisSetupScreen`) dengan pola `Screen → Provider → Repository`, toggle tema Light/Dark instan, unggah avatar & QRIS ke bucket privat `rupaka-media`, serta integrasi ke `MainShellScreen`, `AppRouter`, dan `MultiProvider`.
+- **Dokumen Acuan:** `AGENTS.md`, `docs/PRD.md`, `docs/SRS.md` (`FR-04`), `docs/SDD.md`, `docs/UI_UX_FLOW.md` (Layar #3 & #4), `docs/prompts/prompt-anggota-1-rendi.md`
+- **Prompt / Instruksi ke AI:** Mengerjakan `T04` di `lib/features/auth_profile/`, `lib/core/router/`, dan `lib/main.dart` dengan bingkai QRIS putih murni `#FFFFFF` (padding `12dp`) di Light & Dark Mode.
+- **File yang Dibuat / Diubah:**
+  - `lib/features/auth_profile/data/profile_repository.dart` (`fetchProfile`, `updateProfile`, `uploadAvatar` ke `avatars/{uid}/`, `uploadQris` ke `qris/{uid}/`, dan Signed URL privat/eksternal)
+  - `lib/features/auth_profile/presentation/providers/profile_provider.dart` (`ChangeNotifier` untuk profil, avatar, pratinjau/simpan QRIS, dan reset state saat logout)
+  - `lib/features/auth_profile/presentation/screens/profile_screen.dart` (avatar + picker via `showRupakaSheet`, form edit profil, Switch Dark Mode instan via `ThemeProvider.toggleTheme()`, kartu status QRIS, pintasan Karyaku & Tentang Rupaka, serta Keluar dengan `showRupakaDialog`)
+  - `lib/features/auth_profile/presentation/screens/qris_setup_screen.dart` (bingkai QRIS putih `#FFFFFF` + padding `12dp` di Light/Dark Mode, lightbox zoom, pilih gambar ≤ 5 MB, simpan dengan `RupakaButton` + `showRupakaSnackBar`)
+  - `lib/core/router/main_shell_screen.dart`, `lib/core/router/app_router.dart`, `lib/main.dart`
+  - `test/widget/profile_qris_test.dart`, `test/widget/shared_kit_navigation_test.dart`
+- **Verifikasi:**
+  - `flutter analyze` menghasilkan **No issues found!** (0 error, 0 warning, 0 info).
+  - `flutter test` lulus **19/19** test (termasuk edit profil, toggle tema instan, serta validasi bingkai putih `#FFFFFF` + padding `12dp` `QrisSetupScreen` pada Dark Mode).
+- **Catatan / Koreksi Manual:**
+  - Mengganti `Row` header kartu QRIS ke `Wrap` agar bebas overflow di lebar 390px dan memperluas area sentuh tombol edit avatar menjadi `48×48dp` sesuai standar aksesibilitas Android.
