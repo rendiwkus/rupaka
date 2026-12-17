@@ -33,3 +33,20 @@
   - `docs/ai-log/anggota-2.md` (diubah — catatan sesi T06)
 - **Verifikasi:** ...
 - **Catatan / Koreksi Manual:** ...
+
+
+---
+
+### [2026-12-17] — T07
+- **Tujuan:** Mengimplementasikan UI Grid Galeri Explore (`ExploreScreen`) dan komponen `ArtworkCard` (rasio pratinjau 4:3, `cached_network_image`, `Hero`, `LicenseBadge`, harga `JetBrains Mono`, overlay `SOLD OUT`, animasi stagger halus, 4 state UI + pull-to-refresh) serta menyambungkan tab Explore di `MainShellScreen`.
+- **Dokumen Acuan:** `AGENTS.md`, `docs/prompts/prompt-anggota-2-brilianta.md`, `docs/UI_UX_FLOW.md`, `docs/SDD.md`, `docs/TASKS.md`
+- **Prompt / Instruksi ke AI:**
+  > Baca AGENTS.md, docs/prompts/prompt-anggota-2-brilianta.md, docs/UI_UX_FLOW.md, docs/SDD.md, dan docs/TASKS.md. Cek komponen/tema bersama yang sudah tersedia di lib/core/ sebelum menulis UI. Kerjakan HANYA task T07 (Anggota 2) di folder lib/features/explore/. Bangun ExploreScreen sesuai desain terbaru (kartu karya, badge Gratis/Berbayar, jenis lisensi, kota kreator, status Sold Out, navigasi ke detail karya), gunakan Theme.of(context) & shared widget dari lib/core/, tangani 4 kondisi UI, dan sambungkan ke shell navigasi utama jika tab Explore masih placeholder.
+- **File yang Dibuat / Diubah:**
+  - `lib/features/explore/presentation/widgets/artwork_card.dart` (baru)
+  - `lib/features/explore/presentation/screens/explore_screen.dart` (baru)
+  - `lib/core/router/main_shell_screen.dart` (diubah — sambungkan tab Explore ke `ExploreScreen`)
+  - `test/widget/explore_screen_test.dart` (baru)
+  - `docs/ai-log/anggota-2.md` (diubah — catatan sesi T07)
+- **Verifikasi:** ...
+- **Catatan / Koreksi Manual:** ...

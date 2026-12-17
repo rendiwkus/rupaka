@@ -1,0 +1,183 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:project_uas_pemrograman_mobile/core/router/app_router.dart';
+import 'package:project_uas_pemrograman_mobile/core/theme/app_theme.dart';
+import 'package:project_uas_pemrograman_mobile/core/widgets/license_badge.dart';
+import 'package:project_uas_pemrograman_mobile/core/widgets/rupaka_shimmer.dart';
+import 'package:project_uas_pemrograman_mobile/core/widgets/rupaka_state_views.dart';
+import 'package:project_uas_pemrograman_mobile/features/explore/data/explore_repository.dart';
+import 'package:project_uas_pemrograman_mobile/features/explore/presentation/providers/explore_provider.dart';
+import 'package:project_uas_pemrograman_mobile/features/explore/presentation/screens/explore_screen.dart';
+import 'package:project_uas_pemrograman_mobile/features/explore/presentation/widgets/artwork_card.dart';
+import 'package:project_uas_pemrograman_mobile/models/artwork_model.dart';
+
+class _StubExploreRepository extends ExploreRepository {
+  _StubExploreRepository({
+    this.artworks = const [],
+    this.error,
+    this.completer,
+  });
+
+  List<ArtworkModel> artworks;
+  Object? error;
+  Completer<List<ArtworkModel>>? completer;
+
+  @override
+  Future<List<ArtworkModel>> fetchArtworks() async {
+    if (completer != null) return completer!.future;
+    if (error != null) throw error!;
+    return artworks;
+  }
+}
+
+Widget _wrapApp(Widget home, {ThemeMode themeMode = ThemeMode.light}) {
+  return MediaQuery(
+    data: const MediaQueryData(disableAnimations: true),
+    child: MaterialApp(
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: themeMode,
+      onGenerateRoute: AppRouter.onGenerateRoute,
+      home: home,
+    ),
+  );
+}
+
+void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  group('ExploreScreen & ArtworkCard (T07)', () {
+    testWidgets('shows ExploreGridSkeleton while loading', (tester) async {
+      final completer = Completer<List<ArtworkModel>>();
+      final provider = ExploreProvider(
+        repository: _StubExploreRepository(completer: completer),
+      );
+
+      await tester.pumpWidget(_wrapApp(ExploreScreen(provider: provider)));
+      await tester.pump();
+
+      expect(find.byType(ExploreGridSkeleton), findsOneWidget);
+
+      completer.complete(const []);
+      await tester.pump();
+      provider.dispose();
+    });
+
+    testWidgets('shows RupakaEmptyState when catalogue is empty',
+        (tester) async {
+      final provider = ExploreProvider(
+        repository: _StubExploreRepository(artworks: const []),
+      );
+
+      await tester.pumpWidget(_wrapApp(ExploreScreen(provider: provider)));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RupakaEmptyState), findsOneWidget);
+      expect(find.text('Belum Ada Karya'), findsOneWidget);
+      provider.dispose();
+    });
+
+    testWidgets('shows RupakaErrorView with Coba Lagi button and retries',
+        (tester) async {
+      final repo = _StubExploreRepository(
+        error: Exception('SocketException: offline'),
+      );
+      final provider = ExploreProvider(repository: repo);
+
+      await tester.pumpWidget(_wrapApp(ExploreScreen(provider: provider)));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RupakaErrorView), findsOneWidget);
+      expect(find.text('Coba Lagi'), findsOneWidget);
+
+      repo.error = null;
+      repo.artworks = const [
+        ArtworkModel(
+          id: 'art-1',
+          creatorId: 'creator-1',
+          title: 'Ilustrasi Barong',
+          description: 'Karya vektor Bali',
+          category: 'ilustrasi',
+          licenseType: 'personal',
+          price: 0,
+          previewUrl: '',
+          creatorName: 'Brilianta',
+          creatorCity: 'Singaraja',
+        ),
+      ];
+
+      await tester.tap(find.text('Coba Lagi'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ArtworkCard), findsOneWidget);
+      provider.dispose();
+    });
+
+    testWidgets(
+      'renders free & sold out exclusive cards in Dark Mode and navigates to detail',
+      (tester) async {
+        final provider = ExploreProvider(
+          repository: _StubExploreRepository(
+            artworks: const [
+              ArtworkModel(
+                id: 'art-free',
+                creatorId: 'creator-1',
+                title: 'Preset Pagi Singaraja',
+                description: 'Preset warna hangat',
+                category: 'preset',
+                licenseType: 'personal',
+                price: 0,
+                previewUrl: '',
+                creatorName: 'Brilianta',
+                creatorCity: 'Singaraja',
+              ),
+              ArtworkModel(
+                id: 'art-sold',
+                creatorId: 'creator-2',
+                title: 'Poster Eksklusif',
+                description: 'Karya eksklusif 1x jual',
+                category: 'ilustrasi',
+                licenseType: 'exclusive',
+                price: 150000,
+                previewUrl: '',
+                status: 'sold_out',
+                creatorName: 'Rendi',
+                city: 'Denpasar',
+              ),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(
+          _wrapApp(
+            ExploreScreen(provider: provider),
+            themeMode: ThemeMode.dark,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ArtworkCard), findsNWidgets(2));
+        expect(find.byType(LicenseBadge), findsNWidgets(2));
+        expect(find.text('Gratis'), findsOneWidget);
+        expect(find.text('Rp 150.000'), findsOneWidget);
+        expect(find.text('SOLD OUT'), findsOneWidget);
+        expect(find.text('Brilianta · Singaraja'), findsOneWidget);
+        expect(find.text('Rendi · Denpasar'), findsOneWidget);
+
+        await tester.tap(find.text('Preset Pagi Singaraja'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Detail Karya'), findsWidgets);
+        expect(find.textContaining('ID: art-free'), findsOneWidget);
+        provider.dispose();
+      },
+    );
+  });
+}
+
