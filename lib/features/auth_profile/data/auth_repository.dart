@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -88,6 +89,8 @@ class AuthRepository {
   }
 
   /// Login/daftar cepat lewat OAuth Google atau Facebook (tanpa Apple).
+  /// Menggunakan `LaunchMode.externalApplication` di Android agar tidak diblokir
+  /// Google (`disallowed_useragent`) dan `prompt=select_account` agar mudah ganti akun saat demo.
   Future<bool> signInWithOAuth(OAuthProvider provider) async {
     if (!supportedOAuthProviders.contains(provider)) {
       throw const AuthException(
@@ -97,7 +100,13 @@ class AuthRepository {
 
     return SupabaseConfig.client.auth.signInWithOAuth(
       provider,
-      redirectTo: AppConstants.oauthRedirectUrl,
+      redirectTo: kIsWeb ? null : AppConstants.oauthRedirectUrl,
+      authScreenLaunchMode: kIsWeb
+          ? LaunchMode.platformDefault
+          : LaunchMode.externalApplication,
+      queryParams: provider == OAuthProvider.google
+          ? const {'prompt': 'select_account'}
+          : null,
     );
   }
 
