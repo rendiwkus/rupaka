@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'package:project_uas_pemrograman_mobile/core/services/location_service.dart';
+import 'package:project_uas_pemrograman_mobile/features/explore/data/explore_cache_service.dart';
 import 'package:project_uas_pemrograman_mobile/features/explore/data/explore_repository.dart';
 import 'package:project_uas_pemrograman_mobile/features/explore/presentation/providers/explore_provider.dart';
 import 'package:project_uas_pemrograman_mobile/models/artwork_model.dart';
@@ -29,6 +30,29 @@ class _FakeLocationService extends LocationService {
   Future<Position> getCurrentPosition() async {
     if (error != null) throw error!;
     return position!;
+  }
+}
+
+class _InMemoryExploreCacheService extends ExploreCacheService {
+  _InMemoryExploreCacheService({List<ArtworkModel> initial = const []})
+      : _items = List<ArtworkModel>.from(initial);
+
+  List<ArtworkModel> _items;
+  int saveCalls = 0;
+
+  @override
+  Future<bool> saveArtworks(
+    List<ArtworkModel> artworks, {
+    DateTime? updatedAt,
+  }) async {
+    saveCalls++;
+    _items = artworks.take(ExploreCacheService.maxItems).toList();
+    return true;
+  }
+
+  @override
+  Future<List<ArtworkModel>> loadCachedArtworks() async {
+    return List<ArtworkModel>.from(_items);
   }
 }
 
@@ -295,6 +319,100 @@ void main() {
       expect(provider.isNearbyEnabled, isFalse);
       expect(provider.filteredArtworks.length, 3);
 
+      provider.dispose();
+    });
+  });
+
+  group('ExploreProvider Offline Cache (T10)', () {
+    final cachedItems = [
+      const ArtworkModel(
+        id: 'off-1',
+        creatorId: 'c-1',
+        title: 'Ilustrasi Barong Offline',
+        description: 'Tersimpan di cache lokal',
+        category: 'ilustrasi',
+        licenseType: 'personal',
+        price: 0,
+        previewUrl: '',
+      ),
+      const ArtworkModel(
+        id: 'off-2',
+        creatorId: 'c-2',
+        title: 'Foto Lovina Eksklusif',
+        description: 'Pemandangan pagi Bali Utara',
+        category: 'fotografi',
+        licenseType: 'exclusive',
+        price: 200000,
+        previewUrl: '',
+      ),
+    ];
+
+    test('saves artworks to cache on online fetch and keeps isOffline false',
+        () async {
+      final cache = _InMemoryExploreCacheService();
+      final provider = ExploreProvider(
+        repository: _FakeExploreRepository(artworks: cachedItems),
+        cacheService: cache,
+      );
+
+      await provider.loadArtworks();
+
+      expect(provider.isOffline, isFalse);
+      expect(provider.viewState, ExploreViewState.data);
+      expect(cache.saveCalls, 1);
+      expect((await cache.loadCachedArtworks()).length, 2);
+      provider.dispose();
+    });
+
+    test(
+        'loads cached artworks when offline, sets isOffline true, and keeps search/filter working',
+        () async {
+      final repo = _FakeExploreRepository(
+        error: Exception('SocketException: Failed host lookup'),
+      );
+      final cache = _InMemoryExploreCacheService(initial: cachedItems);
+      final provider = ExploreProvider(
+        repository: repo,
+        cacheService: cache,
+      );
+
+      await provider.loadArtworks();
+
+      expect(provider.isOffline, isTrue);
+      expect(provider.viewState, ExploreViewState.data);
+      expect(provider.errorMessage, isNull);
+      expect(provider.filteredArtworks.length, 2);
+
+      // Pencarian & filter kategori/lisensi tetap berfungsi pada data cache offline
+      provider.setCategory('fotografi');
+      provider.setLicense('exclusive');
+      provider.setSearchQuery('lovina', immediate: true);
+      expect(provider.filteredArtworks.map((e) => e.id).toList(), ['off-2']);
+
+      // Saat koneksi kembali normal dan refresh berhasil, isOffline kembali false
+      repo.error = null;
+      repo.artworks = [_sampleArtwork('online-1')];
+      await provider.loadArtworks(refresh: true);
+
+      expect(provider.isOffline, isFalse);
+      expect(provider.artworks.map((e) => e.id).toList(), ['online-1']);
+      provider.dispose();
+    });
+
+    test('shows error state when offline and no cache is available', () async {
+      final provider = ExploreProvider(
+        repository: _FakeExploreRepository(
+          error: Exception('SocketException: Failed host lookup'),
+        ),
+        cacheService: _InMemoryExploreCacheService(),
+      );
+
+      await provider.loadArtworks();
+
+      expect(provider.viewState, ExploreViewState.error);
+      expect(provider.isOffline, isFalse);
+      expect(provider.hasError, isTrue);
+      expect(provider.errorMessage, contains('internet'));
       provider.dispose();
     });
   });

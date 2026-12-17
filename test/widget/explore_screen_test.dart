@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:project_uas_pemrograman_mobile/core/router/app_router.dart';
 import 'package:project_uas_pemrograman_mobile/core/theme/app_theme.dart';
 import 'package:project_uas_pemrograman_mobile/core/widgets/license_badge.dart';
+import 'package:project_uas_pemrograman_mobile/core/widgets/offline_banner.dart';
 import 'package:project_uas_pemrograman_mobile/core/widgets/rupaka_shimmer.dart';
 import 'package:project_uas_pemrograman_mobile/core/widgets/rupaka_state_views.dart';
+import 'package:project_uas_pemrograman_mobile/features/explore/data/explore_cache_service.dart';
 import 'package:project_uas_pemrograman_mobile/features/explore/data/explore_repository.dart';
 import 'package:project_uas_pemrograman_mobile/features/explore/presentation/providers/explore_provider.dart';
 import 'package:project_uas_pemrograman_mobile/features/explore/presentation/screens/explore_screen.dart';
@@ -34,6 +37,24 @@ class _StubExploreRepository extends ExploreRepository {
   }
 }
 
+class _StubExploreCacheService extends ExploreCacheService {
+  _StubExploreCacheService({this.cached = const []});
+
+  List<ArtworkModel> cached;
+
+  @override
+  Future<bool> saveArtworks(
+    List<ArtworkModel> artworks, {
+    DateTime? updatedAt,
+  }) async {
+    cached = artworks.take(ExploreCacheService.maxItems).toList();
+    return true;
+  }
+
+  @override
+  Future<List<ArtworkModel>> loadCachedArtworks() async => cached;
+}
+
 Widget _wrapApp(Widget home, {ThemeMode themeMode = ThemeMode.light}) {
   return MediaQuery(
     data: const MediaQueryData(disableAnimations: true),
@@ -52,6 +73,10 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   group('ExploreScreen & ArtworkCard (T07)', () {
     testWidgets('shows ExploreGridSkeleton while loading', (tester) async {
       final completer = Completer<List<ArtworkModel>>();
@@ -65,7 +90,7 @@ void main() {
       expect(find.byType(ExploreGridSkeleton), findsOneWidget);
 
       completer.complete(const []);
-      await tester.pump();
+      await tester.pumpAndSettle();
       provider.dispose();
     });
 
@@ -234,6 +259,89 @@ void main() {
 
         expect(find.byType(ArtworkCard), findsNWidgets(2));
         expect(provider.hasActiveFilters, isFalse);
+        provider.dispose();
+      },
+    );
+
+    testWidgets(
+      'shows OfflineBanner with cached artworks and supports filtering offline (T10)',
+      (tester) async {
+        final provider = ExploreProvider(
+          repository: _StubExploreRepository(
+            error: Exception('SocketException: Failed host lookup'),
+          ),
+          cacheService: _StubExploreCacheService(
+            cached: const [
+              ArtworkModel(
+                id: 'cache-1',
+                creatorId: 'creator-1',
+                title: 'Ilustrasi Barong Offline',
+                description: 'Karya tersimpan di cache',
+                category: 'ilustrasi',
+                licenseType: 'personal',
+                price: 0,
+                previewUrl: '',
+                creatorName: 'Brilianta',
+              ),
+              ArtworkModel(
+                id: 'cache-2',
+                creatorId: 'creator-2',
+                title: 'Foto Lovina Eksklusif',
+                description: 'Foto pagi di Bali Utara',
+                category: 'fotografi',
+                licenseType: 'exclusive',
+                price: 180000,
+                previewUrl: '',
+                creatorName: 'Rendi',
+              ),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(_wrapApp(ExploreScreen(provider: provider)));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(OfflineBanner), findsOneWidget);
+        expect(
+          find.text('Mode Offline — menampilkan data tersimpan'),
+          findsOneWidget,
+        );
+        expect(find.byType(ArtworkCard), findsNWidgets(2));
+
+        // Filter kategori tetap bekerja pada data cache offline
+        await tester.tap(find.text('Fotografi'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ArtworkCard), findsOneWidget);
+        expect(find.text('Foto Lovina Eksklusif'), findsOneWidget);
+        expect(
+          find.text('Mode Offline — menampilkan data tersimpan'),
+          findsOneWidget,
+        );
+        provider.dispose();
+      },
+    );
+
+    testWidgets(
+      'shows RupakaErrorView without OfflineBanner message when offline and cache is empty (T10)',
+      (tester) async {
+        final provider = ExploreProvider(
+          repository: _StubExploreRepository(
+            error: Exception('SocketException: Failed host lookup'),
+          ),
+          cacheService: _StubExploreCacheService(cached: const []),
+        );
+
+        await tester.pumpWidget(_wrapApp(ExploreScreen(provider: provider)));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(RupakaErrorView), findsOneWidget);
+        expect(find.text('Coba Lagi'), findsOneWidget);
+        expect(find.byType(OfflineBanner), findsNothing);
+        expect(
+          find.text('Mode Offline — menampilkan data tersimpan'),
+          findsNothing,
+        );
         provider.dispose();
       },
     );

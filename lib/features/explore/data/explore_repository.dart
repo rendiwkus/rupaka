@@ -85,6 +85,22 @@ class ExploreRepository {
     return value.startsWith('http://') || value.startsWith('https://');
   }
 
+  /// Mendeteksi apakah error berasal dari gangguan koneksi / mode offline.
+  bool isNetworkError(Object error) {
+    if (error is TimeoutException) return true;
+
+    final raw = error.toString().toLowerCase();
+    return raw.contains('socketexception') ||
+        raw.contains('failed host lookup') ||
+        raw.contains('clientexception') ||
+        raw.contains('network') ||
+        raw.contains('connection refused') ||
+        raw.contains('connection reset') ||
+        raw.contains('connection closed') ||
+        raw.contains('no address associated') ||
+        raw.contains('offline');
+  }
+
   /// Mengubah error Supabase/jaringan menjadi pesan Bahasa Indonesia ramah pengguna.
   String mapErrorMessage(Object error) {
     if (error is StateError) {
@@ -106,11 +122,7 @@ class ExploreRepository {
       return 'Gagal memuat pratinjau karya dari penyimpanan. Silakan coba lagi.';
     }
 
-    final raw = error.toString().toLowerCase();
-    if (raw.contains('socketexception') ||
-        raw.contains('failed host lookup') ||
-        raw.contains('clientexception') ||
-        raw.contains('network')) {
+    if (isNetworkError(error)) {
       return 'Tidak dapat terhubung ke internet. Periksa koneksi Anda lalu coba lagi.';
     }
 

@@ -85,3 +85,23 @@
   - `docs/ai-log/anggota-2.md` (diubah — catatan sesi T09)
 - **Verifikasi:** ...
 - **Catatan / Koreksi Manual:** ...
+
+
+---
+
+### [2026-12-17] — T10
+- **Tujuan:** Mengimplementasikan cache offline galeri Explore (`ExploreCacheService` berbasis `shared_preferences` dengan key tetap `'rupaka_explore_cache_v1'`, maks 50 item dalam format JSON `{ "updatedAt": ISO8601, "items": [...] }`) serta integrasi fallback offline pada `ExploreProvider` dan `ExploreScreen` (menampilkan `OfflineBanner` saat cache tersedia, `RupakaErrorView` saat cache kosong, dan tetap mendukung pencarian & filter kategori/lisensi saat offline).
+- **Dokumen Acuan:** `AGENTS.md`, `docs/SRS.md` (`FR-10`, `NFR-04`), `docs/SDD.md` (Bagian 7 — Skema Penyimpanan Lokal)
+- **Prompt / Instruksi ke AI:**
+  > Baca AGENTS.md, docs/SRS.md (FR-10 & NFR-04), dan docs/SDD.md (Bagian 7 – Skema Penyimpanan Lokal). Kerjakan task T10 (FR-10) HANYA di lib/features/explore/ (dan tambahkan unit/widget test di folder test/): buat ExploreCacheService dengan shared_preferences key 'rupaka_explore_cache_v1' (maks 50 item, format { "updatedAt": ISO8601, "items": [...] }), integrasikan ke ExploreProvider & ExploreScreen dengan OfflineBanner/RupakaErrorView, pastikan pencarian & filter tetap berjalan saat offline, serta tambahkan unit/widget test.
+- **File yang Dibuat / Diubah:**
+  - `lib/features/explore/data/explore_cache_service.dart` (baru — `saveArtworks`, `loadCachedArtworks`, `loadUpdatedAt`, `clearCache` pada key `rupaka_explore_cache_v1`, maks 50 item)
+  - `lib/features/explore/data/explore_repository.dart` (diubah — tambah `isNetworkError(Object error)` untuk deteksi error koneksi/offline)
+  - `lib/features/explore/presentation/providers/explore_provider.dart` (diubah — integrasi `ExploreCacheService`, tambah state `isOffline`, auto-simpan cache saat fetch sukses, fallback cache saat offline)
+  - `lib/features/explore/presentation/screens/explore_screen.dart` (diubah — sambungkan `OfflineBanner(isOffline: provider.isOffline, ...)`)
+  - `test/unit/explore_cache_service_test.dart` (baru — unit test simpan/muat maks 50 item, skema JSON, dan fallback cache kosong/rusak)
+  - `test/unit/explore_provider_test.dart` (diubah — tambah unit test skenario offline cache tersedia, filter saat offline, pemulihan online, dan cache kosong)
+  - `test/widget/explore_screen_test.dart` (diubah — tambah widget test `OfflineBanner` + filter offline & `RupakaErrorView` saat offline tanpa cache)
+  - `docs/ai-log/anggota-2.md` (diubah — catatan sesi T10)
+- **Verifikasi:**
+- **Catatan / Koreksi Manual:** ...

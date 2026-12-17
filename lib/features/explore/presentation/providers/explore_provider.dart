@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/services/location_service.dart';
 import '../../../../models/artwork_model.dart';
+import '../../data/explore_cache_service.dart';
 import '../../data/explore_repository.dart';
 
 /// 4 state utama tampilan galeri Explore sesuai standar UI Rupaka.
@@ -40,18 +41,22 @@ class ExploreProvider extends ChangeNotifier {
   ExploreProvider({
     ExploreRepository? repository,
     LocationService? locationService,
+    ExploreCacheService? cacheService,
   })  : _repository = repository ?? const ExploreRepository(),
-        _locationService = locationService ?? const LocationService();
+        _locationService = locationService ?? const LocationService(),
+        _cacheService = cacheService ?? const ExploreCacheService();
 
   static const Duration defaultSearchDebounce = Duration(milliseconds: 350);
 
   final ExploreRepository _repository;
   final LocationService _locationService;
+  final ExploreCacheService _cacheService;
 
   bool _isLoading = false;
   bool _isRefreshing = false;
   bool _isLocating = false;
   bool _isNearbyEnabled = false;
+  bool _isOffline = false;
   bool _isDisposed = false;
   String? _errorMessage;
   List<ArtworkModel> _artworks = const [];
@@ -69,6 +74,7 @@ class ExploreProvider extends ChangeNotifier {
   bool get isRefreshing => _isRefreshing;
   bool get isLocating => _isLocating;
   bool get isNearbyEnabled => _isNearbyEnabled;
+  bool get isOffline => _isOffline;
   String? get errorMessage => _errorMessage;
   bool get hasError => _errorMessage != null;
   List<ArtworkModel> get artworks => List<ArtworkModel>.unmodifiable(_artworks);
@@ -120,9 +126,25 @@ class ExploreProvider extends ChangeNotifier {
     try {
       final fetched = await _repository.fetchArtworks();
       _artworks = fetched;
+      _isOffline = false;
       _applyFilters();
+      await _cacheService.saveArtworks(fetched);
     } catch (error) {
-      _errorMessage = _repository.mapErrorMessage(error);
+      final mappedError = _repository.mapErrorMessage(error);
+      if (_repository.isNetworkError(error)) {
+        final cached = await _cacheService.loadCachedArtworks();
+        if (cached.isNotEmpty) {
+          _artworks = cached;
+          _isOffline = true;
+          _errorMessage = null;
+          _applyFilters();
+        } else {
+          _isOffline = _artworks.isNotEmpty;
+          _errorMessage = mappedError;
+        }
+      } else {
+        _errorMessage = mappedError;
+      }
     } finally {
       _isLoading = false;
       _isRefreshing = false;

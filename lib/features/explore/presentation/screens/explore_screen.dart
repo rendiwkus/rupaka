@@ -122,11 +122,11 @@ class _ExploreViewState extends State<_ExploreView> {
       ),
       body: Column(
         children: [
-          // Slot OfflineBanner siap disambungkan ke status offline di T10.
-          OfflineBanner(
-            isOffline: false,
-            onRetry: () => provider.loadArtworks(refresh: true),
-          ),
+          if (provider.isOffline)
+            OfflineBanner(
+              isOffline: true,
+              onRetry: () => provider.loadArtworks(refresh: true),
+            ),
           FilterBar(
             searchQuery: provider.searchQuery,
             selectedCategory: provider.selectedCategory,
