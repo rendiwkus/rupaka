@@ -1,4 +1,4 @@
-﻿# AI Collaboration Log — Anggota 1
+# AI Collaboration Log — Anggota 1
 
 - **Nama:** Rendi Wija Kusuma
 - **NIM:** `2415051045`
@@ -43,3 +43,22 @@
 - **Catatan / Koreksi Manual:**
   - Menyesuaikan import Material ke `package:material_ui/material_ui.dart` (standar Flutter 3.47+/3.50) dan parameter `publishableKey` pada `Supabase.initialize` agar 0 deprecation warning.
   - Menyertakan kebijakan RLS Storage bucket privat `rupaka-media` (termasuk `INSERT` + `SELECT` + `UPDATE`) yang mendukung urutan upload → insert pada modul Publish & Checkout tanpa melemahkan proteksi `assets/` dan `payment-proofs/`.
+
+---
+
+### [2026-12-17] — T02 (FR-02: Welcome Screen, Login & Register Email + OAuth Google & Facebook)
+- **Tujuan:** Membangun alur pembuka (`WelcomeScreen`) dan autentikasi (`LoginScreen`, `RegisterScreen`, `AuthProvider`, `AuthRepository`) dengan pola berlapis `Screen → Provider → Repository`, mendukung Email/Password dan OAuth Google & Facebook (tanpa Apple).
+- **Dokumen Acuan:** `AGENTS.md`, `docs/PRD.md`, `docs/SRS.md` (`FR-02`), `docs/SDD.md`, `docs/UI_UX_FLOW.md` (Layar #0–#2), `docs/prompts/prompt-anggota-1-rendi.md`
+- **Prompt / Instruksi ke AI:** Mengerjakan `T02` di `lib/features/auth_profile/` tanpa pemanggilan Supabase langsung dari Screen, tanpa warna hex hardcode di UI, serta menghormati `MediaQuery.disableAnimationsOf(context)`.
+- **File yang Dibuat / Diubah:**
+  - `lib/features/auth_profile/data/auth_repository.dart` (Email sign-in/sign-up + `signInWithOAuth` Google/Facebook dengan `redirectTo: io.rupaka.app://login-callback/`, `signOut`, `authStateChanges`, flag `rupaka_welcome_seen_v1`, dan pemetaan error Bahasa Indonesia)
+  - `lib/features/auth_profile/presentation/providers/auth_provider.dart` (`ChangeNotifier` dengan state `isLoading`, `oauthLoadingProvider`, `errorMessage`, `infoMessage`, `currentUser`)
+  - `lib/features/auth_profile/presentation/widgets/rupaka_brand_mark.dart`, `auth_form_field.dart`, `oauth_button_row.dart` (2 tombol bulat `52×52dp`, celah `14dp`, Google & Facebook tanpa Apple)
+  - `lib/features/auth_profile/presentation/screens/welcome_screen.dart` (splash singkat 0,9 detik → 58% Living Gallery Marquee 2 baris berlawanan arah + gradasi pudar atas/bawah + 42% panel identitas, slogan *"Karya nyata. Lisensi jelas."*, dan 2 CTA)
+  - `lib/features/auth_profile/presentation/screens/login_screen.dart`, `register_screen.dart` (`Form` + `GlobalKey<FormState>`, validasi inline, toggle visibilitas password, Light/Dark Mode penuh)
+  - `test/widget/auth_flow_test.dart`
+- **Verifikasi:**
+  - `flutter analyze` menghasilkan **No issues found!** (0 error, 0 warning, 0 info).
+  - `flutter test` lulus **14/14** test (penolakan OAuth non-Google/Facebook, mapping error Bahasa Indonesia, persistensi `rupaka_welcome_seen_v1`, reduced motion, validasi form Login/Register, dan render Light/Dark Mode).
+- **Catatan / Koreksi Manual:**
+  - Menyesuaikan rasio marquee `WelcomeScreen` secara responsif pada layar pendek (< 680dp) serta mengganti footer link `Row` → `Wrap` di `LoginScreen` & `RegisterScreen` agar bebas `RenderFlex overflow` pada perangkat 375–390px dan skala teks besar.
