@@ -39,7 +39,7 @@ Setiap anggota **hanya** mengedit folder miliknya sendiri kecuali ada kesepakata
 - **Prinsip Ponytail:** Tulis kode seminimal mungkin yang langsung menyelesaikan task. Jangan membuat abstraksi, factory, atau layer tambahan di luar `docs/SDD.md`.
 
 ## 4. Standar UI Anti-Slop (Light + Dark Mode Konsisten Lintas Modul)
-- Semua warna dan tipografi wajib diambil melalui `Theme.of(context)` yang bersumber dari `lib/core/theme/app_colors.dart` dan `lib/core/theme/app_theme.dart` (mendukung Light Mode Warm Paper & Dark Mode Warm Obsidian). Dilarang hardcode warna hex di widget fitur.
+- Semua warna dan tipografi wajib diambil melalui `Theme.of(context)` / `context.rupakaColors` yang bersumber dari `lib/core/theme/app_colors.dart` dan `lib/core/theme/app_theme.dart` (mendukung Light Mode **Botanical Cream** `#FFF6C0` + `#2F6B3F` / `#7FB77E` & Dark Mode **Deep Forest Night** `#111813` + `#7FB77E` / `#2F6B3F`). Dilarang hardcode warna hex di widget fitur.
 - **Dilarang:** gradien ungu-biru default AI, kartu di dalam kartu (*nested cards*), emoji sebagai pengganti ikon, serta angka/statistik palsu (dummy metrics).
 - Gunakan **Material Icons**, border tipis `1px`, touch target minimal `48dp` (`minHeight: 48`), dan hierarki tipografi (`Space Grotesk` heading, `Archivo` body, `JetBrains Mono` untuk kode lisensi & harga).
 - Pastikan seluruh state tampil dengan benar: `loading`, `empty`, `error` (dengan tombol *Coba Lagi*), dan `offline` (pada layar Explore & Koleksi/Sertifikat).

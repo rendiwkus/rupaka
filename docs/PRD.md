@@ -128,7 +128,8 @@ Aturan berikut wajib identik di seluruh kode UI, Provider, Repository, RLS, dan 
 
 ## 6. Standar Desain UI & Motion (Ringkasan — Detail di `docs/UI_UX_FLOW.md`)
 
-- **Tema Ganda:** Mendukung **Light Mode** (*Warm Paper Gallery*: latar `#FAF8F5`, permukaan `#FFFFFF`, aksen Terracotta `#C84B31`) dan **Dark Mode** (*Warm Obsidian Studio*: latar `#121110`, permukaan `#1C1B19`, aksen Terracotta terang `#E56B4E`) dengan toggle di halaman Profil.
+- **Logo Resmi:** `assets/images/rupaka_logo.jpg` (identitas warna ikon `#2F6B3F` & `#7FB77E`, latar `#FFF6C0`).
+- **Tema Ganda:** Mendukung **Light Mode** (*Botanical Cream*: latar `#FFF6C0`, permukaan `#FFFDF2`, aksen utama Forest Green `#2F6B3F`, aksen sekunder Sage `#7FB77E`) dan **Dark Mode** (*Deep Forest Night*: latar `#111813`, permukaan `#19241D`, aksen utama Sage `#7FB77E`, aksen sekunder Forest Green `#2F6B3F`) dengan toggle di halaman Profil.
 - **Tipografi:** `Space Grotesk` (judul/heading), `Archivo` (body/label), `JetBrains Mono` (Kode Lisensi `RPK-YYYY-XXXXXX` & nominal Rupiah).
 - **Animasi, Loading & Pop-up Seragam:** Memakai *Shared UI & Motion Kit* di `lib/core/widgets/` (Shimmer Skeleton, tombol dengan loading + haptic bawaan, Modal Bottom Sheet, Confirmation Dialog khusus aksi kritis, Floating Toast, Full-Screen Lightbox `InteractiveViewer`, Hero transition, dan Upload Progress 3 tahap).
 - **Anti-Slop:** Dilarang hardcode warna hex di fitur, dilarang gradien ungu-biru AI, dilarang *nested cards*, dilarang emoji sebagai ikon UI, dilarang metrik palsu. Wajib menangani 4 state (`Loading`, `Empty`, `Error` + *Coba Lagi*, `Offline Banner`).

@@ -27,7 +27,7 @@ Yang wajib dibuat di T01:
 3. Buat di lib/core/:
    - config/env_config.dart (baca SUPABASE_URL & SUPABASE_ANON_KEY lewat String.fromEnvironment, jangan hardcode) dan config/supabase_config.dart.
    - constants/app_constants.dart (enum/konstanta category, license_type: personal/commercial/exclusive, order status, artwork status, bucket 'rupaka-media').
-   - theme/app_colors.dart, theme/app_theme.dart (Light Mode Warm Paper #FAF8F5 + #C84B31 & Dark Mode Warm Obsidian #121110 + #E56B4E, font Space Grotesk, Archivo, JetBrains Mono), dan theme/theme_provider.dart (persist ke shared_preferences key 'rupaka_theme_mode_v1').
+   - theme/app_colors.dart, theme/app_theme.dart (Light Mode Botanical Cream #FFF6C0 + #2F6B3F / #7FB77E & Dark Mode Deep Forest Night #111813 + #7FB77E / #2F6B3F, font Space Grotesk, Archivo, JetBrains Mono), dan theme/theme_provider.dart (persist ke shared_preferences key 'rupaka_theme_mode_v1').
    - services/location_service.dart (geolocator + rumus Haversine), services/media_picker_service.dart (image_picker <= 5MB & file_picker PNG/JPG/PDF/ZIP <= 25MB), services/local_notification_service.dart (flutter_local_notifications).
    - utils/formatters.dart (Rupiah Rp & tanggal Indonesia).
 4. Buat 5 model Dart di lib/models/ sesuai skema di docs/SDD.md: profile_model.dart, artwork_model.dart, artwork_asset_model.dart, order_model.dart, review_model.dart (lengkap fromJson, toJson, copyWith).

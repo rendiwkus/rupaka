@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
-/// Sistem tema terpadu Rupaka: Light Mode (Warm Paper Gallery) & Dark Mode (Warm Obsidian Studio).
+/// Sistem tema terpadu Rupaka: Light Mode (Botanical Cream) & Dark Mode (Deep Forest Night).
 abstract final class AppTheme {
   static const double radiusCard = 12;
   static const double radiusControl = 10;
@@ -47,7 +47,7 @@ abstract final class AppTheme {
       brightness: brightness,
       primary: colors.primary,
       onPrimary: colors.onPrimary,
-      secondary: colors.success,
+      secondary: colors.secondary,
       onSecondary: colors.onPrimary,
       error: colors.danger,
       onError: colors.onPrimary,

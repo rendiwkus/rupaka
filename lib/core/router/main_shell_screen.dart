@@ -214,7 +214,7 @@ class _ProfileTabPlaceholder extends StatelessWidget {
             child: SwitchListTile(
               title: Text('Mode Gelap', style: textTheme.titleSmall),
               subtitle: Text(
-                isDark ? 'Warm Obsidian Studio' : 'Warm Paper Gallery',
+                isDark ? 'Deep Forest Night' : 'Botanical Cream',
                 style: textTheme.bodySmall?.copyWith(
                   color: colors.textSecondary,
                 ),

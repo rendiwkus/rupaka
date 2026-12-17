@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 
-/// Identitas visual logo geometris Rupaka + wordmark Space Grotesk.
+/// Identitas visual logo resmi Rupaka (`assets/images/rupaka_logo.jpg`) + wordmark Space Grotesk.
 class RupakaBrandMark extends StatelessWidget {
   const RupakaBrandMark({
     super.key,
@@ -11,6 +11,8 @@ class RupakaBrandMark extends StatelessWidget {
     this.showWordmark = true,
     this.wordmarkSize = 24,
   });
+
+  static const String logoAssetPath = 'assets/images/rupaka_logo.jpg';
 
   final double iconSize;
   final bool showWordmark;
@@ -28,11 +30,20 @@ class RupakaBrandMark extends StatelessWidget {
           width: iconSize,
           height: iconSize,
           decoration: BoxDecoration(
-            color: colors.primary,
-            borderRadius: BorderRadius.circular(iconSize * 0.26),
+            color: AppColors.brandCream,
+            borderRadius: BorderRadius.circular(iconSize * 0.24),
+            border: Border.all(color: colors.border, width: 1),
           ),
-          child: CustomPaint(
-            painter: _RupakaGlyphPainter(foreground: colors.onPrimary),
+          clipBehavior: Clip.antiAlias,
+          child: Image.asset(
+            logoAssetPath,
+            fit: BoxFit.cover,
+            semanticLabel: 'Logo Rupaka',
+            errorBuilder: (context, error, stackTrace) => Icon(
+              Icons.palette_outlined,
+              size: iconSize * 0.55,
+              color: AppColors.brandForest,
+            ),
           ),
         ),
         if (showWordmark) ...[
@@ -49,52 +60,4 @@ class RupakaBrandMark extends StatelessWidget {
       ],
     );
   }
-}
-
-class _RupakaGlyphPainter extends CustomPainter {
-  const _RupakaGlyphPainter({required this.foreground});
-
-  final Color foreground;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = Paint()
-      ..color = foreground
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.085
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final fill = Paint()
-      ..color = foreground
-      ..style = PaintingStyle.fill;
-
-    // Bingkai karya miring halus + monogram R editorial
-    final frameRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(
-        size.width * 0.22,
-        size.height * 0.2,
-        size.width * 0.56,
-        size.height * 0.6,
-      ),
-      Radius.circular(size.width * 0.1),
-    );
-    canvas.drawRRect(frameRect, stroke);
-
-    // Garis diagonal aksen lisensi & titik sudut
-    canvas.drawLine(
-      Offset(size.width * 0.34, size.height * 0.64),
-      Offset(size.width * 0.66, size.height * 0.36),
-      stroke,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.39, size.height * 0.38),
-      size.width * 0.065,
-      fill,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _RupakaGlyphPainter oldDelegate) =>
-      oldDelegate.foreground != foreground;
 }

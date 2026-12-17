@@ -1,41 +1,51 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Palet warna resmi Rupaka (Light Mode: Warm Paper Gallery, Dark Mode: Warm Obsidian Studio).
+/// Palet warna resmi Rupaka berdasarkan identitas logo:
+/// Icon utama `#2F6B3F` (Forest Green), icon sekunder `#7FB77E` (Sage Leaf),
+/// dan latar `#FFF6C0` (Botanical Cream).
+/// Light Mode: Botanical Cream | Dark Mode: Deep Forest Night.
 /// Seluruh fitur wajib mengakses warna lewat `Theme.of(context)` atau `context.rupakaColors`.
 abstract final class AppColors {
-  // Light Mode — Warm Paper Gallery
-  static const Color lightBackground = Color(0xFFFAF8F5);
-  static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceVariant = Color(0xFFF3EFE9);
-  static const Color lightBorder = Color(0xFFE7E2DA);
-  static const Color lightTextPrimary = Color(0xFF18181B);
-  static const Color lightTextSecondary = Color(0xFF52525B);
-  static const Color lightPrimary = Color(0xFFC84B31);
-  static const Color lightOnPrimary = Color(0xFFFFFFFF);
-  static const Color lightSuccess = Color(0xFF1B6B52);
-  static const Color lightWarning = Color(0xFFB45309);
-  static const Color lightDanger = Color(0xFFB91C1C);
-  static const Color lightShimmerBase = Color(0xFFEDE8E0);
-  static const Color lightShimmerHighlight = Color(0xFFF9F6F1);
+  // Warna Identitas Merek Rupaka (dari logo resmi)
+  static const Color brandForest = Color(0xFF2F6B3F);
+  static const Color brandSage = Color(0xFF7FB77E);
+  static const Color brandCream = Color(0xFFFFF6C0);
 
-  // Dark Mode — Warm Obsidian Studio
-  static const Color darkBackground = Color(0xFF121110);
-  static const Color darkSurface = Color(0xFF1C1B19);
-  static const Color darkSurfaceVariant = Color(0xFF262421);
-  static const Color darkBorder = Color(0xFF322F2B);
-  static const Color darkTextPrimary = Color(0xFFF5F3EF);
-  static const Color darkTextSecondary = Color(0xFFA8A29E);
-  static const Color darkPrimary = Color(0xFFE56B4E);
-  static const Color darkOnPrimary = Color(0xFF121110);
-  static const Color darkSuccess = Color(0xFF34D399);
-  static const Color darkWarning = Color(0xFFFBBF24);
+  // Light Mode — Botanical Cream (WCAG AA)
+  static const Color lightBackground = Color(0xFFFFF6C0);
+  static const Color lightSurface = Color(0xFFFFFDF2);
+  static const Color lightSurfaceVariant = Color(0xFFF5EBA8);
+  static const Color lightBorder = Color(0xFFE4D88F);
+  static const Color lightTextPrimary = Color(0xFF16241B);
+  static const Color lightTextSecondary = Color(0xFF465C4E);
+  static const Color lightPrimary = Color(0xFF2F6B3F);
+  static const Color lightSecondary = Color(0xFF7FB77E);
+  static const Color lightOnPrimary = Color(0xFFFFFFFF);
+  static const Color lightSuccess = Color(0xFF2F6B3F);
+  static const Color lightWarning = Color(0xFFA15C07);
+  static const Color lightDanger = Color(0xFFB91C1C);
+  static const Color lightShimmerBase = Color(0xFFEFE49E);
+  static const Color lightShimmerHighlight = Color(0xFFFFFBE0);
+
+  // Dark Mode — Deep Forest Night (WCAG AA)
+  static const Color darkBackground = Color(0xFF111813);
+  static const Color darkSurface = Color(0xFF19241D);
+  static const Color darkSurfaceVariant = Color(0xFF233228);
+  static const Color darkBorder = Color(0xFF2F4235);
+  static const Color darkTextPrimary = Color(0xFFF5F6EC);
+  static const Color darkTextSecondary = Color(0xFFA7BBA9);
+  static const Color darkPrimary = Color(0xFF7FB77E);
+  static const Color darkSecondary = Color(0xFF2F6B3F);
+  static const Color darkOnPrimary = Color(0xFF0F1A13);
+  static const Color darkSuccess = Color(0xFF7FB77E);
+  static const Color darkWarning = Color(0xFFF5C451);
   static const Color darkDanger = Color(0xFFF87171);
-  static const Color darkShimmerBase = Color(0xFF262421);
-  static const Color darkShimmerHighlight = Color(0xFF34312D);
+  static const Color darkShimmerBase = Color(0xFF233228);
+  static const Color darkShimmerHighlight = Color(0xFF304336);
 
   // Khusus bingkai QRIS agar selalu terbaca scanner walau Dark Mode
   static const Color qrisFrameBackground = Color(0xFFFFFFFF);
-  static const Color qrisFrameForeground = Color(0xFF18181B);
+  static const Color qrisFrameForeground = Color(0xFF16241B);
 
   // Warna merek resmi tombol OAuth (Google & Facebook)
   static const Color oauthGoogleBlue = Color(0xFF4285F4);
@@ -46,8 +56,8 @@ abstract final class AppColors {
   static const Color oauthFacebookForeground = Color(0xFFFFFFFF);
 
   // Scrim overlay gelap untuk Lightbox & Watermark
-  static const Color lightboxBackdrop = Color(0xEB0E0D0C);
-  static const Color lightboxForeground = Color(0xFFF5F3EF);
+  static const Color lightboxBackdrop = Color(0xEB0D1410);
+  static const Color lightboxForeground = Color(0xFFF5F6EC);
 }
 
 /// Token warna semantik yang disuntikkan ke `ThemeData.extensions`.
@@ -61,6 +71,7 @@ class RupakaColors extends ThemeExtension<RupakaColors> {
     required this.textPrimary,
     required this.textSecondary,
     required this.primary,
+    required this.secondary,
     required this.onPrimary,
     required this.success,
     required this.warning,
@@ -78,6 +89,7 @@ class RupakaColors extends ThemeExtension<RupakaColors> {
     textPrimary: AppColors.lightTextPrimary,
     textSecondary: AppColors.lightTextSecondary,
     primary: AppColors.lightPrimary,
+    secondary: AppColors.lightSecondary,
     onPrimary: AppColors.lightOnPrimary,
     success: AppColors.lightSuccess,
     warning: AppColors.lightWarning,
@@ -95,6 +107,7 @@ class RupakaColors extends ThemeExtension<RupakaColors> {
     textPrimary: AppColors.darkTextPrimary,
     textSecondary: AppColors.darkTextSecondary,
     primary: AppColors.darkPrimary,
+    secondary: AppColors.darkSecondary,
     onPrimary: AppColors.darkOnPrimary,
     success: AppColors.darkSuccess,
     warning: AppColors.darkWarning,
@@ -111,6 +124,7 @@ class RupakaColors extends ThemeExtension<RupakaColors> {
   final Color textPrimary;
   final Color textSecondary;
   final Color primary;
+  final Color secondary;
   final Color onPrimary;
   final Color success;
   final Color warning;
@@ -128,6 +142,7 @@ class RupakaColors extends ThemeExtension<RupakaColors> {
     Color? textPrimary,
     Color? textSecondary,
     Color? primary,
+    Color? secondary,
     Color? onPrimary,
     Color? success,
     Color? warning,
@@ -144,6 +159,7 @@ class RupakaColors extends ThemeExtension<RupakaColors> {
       textPrimary: textPrimary ?? this.textPrimary,
       textSecondary: textSecondary ?? this.textSecondary,
       primary: primary ?? this.primary,
+      secondary: secondary ?? this.secondary,
       onPrimary: onPrimary ?? this.onPrimary,
       success: success ?? this.success,
       warning: warning ?? this.warning,
@@ -165,6 +181,7 @@ class RupakaColors extends ThemeExtension<RupakaColors> {
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
+      secondary: Color.lerp(secondary, other.secondary, t)!,
       onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
       success: Color.lerp(success, other.success, t)!,
       warning: Color.lerp(warning, other.warning, t)!,

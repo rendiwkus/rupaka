@@ -9,7 +9,7 @@
 
 ## 1. Design Read & Arah Visual (Anti-Slop)
 
-> **Design Read:** *Galeri digital sekaligus marketplace karya kreatif mahasiswa & kreator muda Indonesia, dengan bahasa visual **Editorial Minimalist Studio** — bersih, hangat, fokus pada karya visual (content-first), berborder tipis 1px, mendukung **Light Mode (Warm Paper Gallery)** dan **Dark Mode (Warm Obsidian Studio)**, serta menekankan kejelasan lisensi & kepercayaan transaksi.*
+> **Design Read:** *Galeri digital sekaligus marketplace karya kreatif mahasiswa & kreator muda Indonesia, dengan bahasa visual **Editorial Botanical Studio** (selaras dengan logo resmi `assets/images/rupaka_logo.jpg`) — bersih, hangat, berkarakter Nusantara, fokus pada karya visual (content-first), berborder tipis 1px, mendukung **Light Mode (Botanical Cream `#FFF6C0`)** dan **Dark Mode (Deep Forest Night `#111813`)**, serta menekankan kejelasan lisensi & kepercayaan transaksi.*
 
 ### Dials Desain (Konsisten Lintas 5 Modul)
 - **Visual Direction:** Gallery-first, tenang, dan terpercaya (bukan gaya SaaS neon atau e-commerce penuh banner promo).
@@ -22,21 +22,24 @@
 
 Seluruh widget fitur **wajib** mengambil warna dari `Theme.of(context)` / ekstensi `RupakaColors` (`lib/core/theme/app_colors.dart`), **bukan** hardcode hex di widget.
 
-### 2.1. Palet Warna Resmi
+### 2.1. Palet Warna Resmi (Selaras Logo `#2F6B3F`, `#7FB77E`, `#FFF6C0`)
 
-| Token Semantik | Light Mode (*Warm Paper*) | Dark Mode (*Warm Obsidian*) | Kontras | Penggunaan |
+| Token Semantik | Light Mode (*Botanical Cream*) | Dark Mode (*Deep Forest Night*) | Kontras | Penggunaan |
 |---|---|---|---|---|
-| `background` | `#FAF8F5` | `#121110` | Basis | Latar belakang Scaffold utama |
-| `surface` | `#FFFFFF` | `#1C1B19` | Basis | Kartu karya, bottom sheet, input field, dialog |
-| `surfaceVariant` | `#F3EFE9` | `#262421` | Basis | Filter chip non-aktif, placeholder thumbnail, banner sekunder |
-| `border` | `#E7E2DA` | `#322F2B` | Subtle | Garis tepi `1px` kartu, input, dan divider |
-| `textPrimary` | `#18181B` | `#F5F3EF` | > 15:1 | Judul layar, judul karya, teks utama, ikon aktif |
-| `textSecondary` | `#52525B` | `#A8A29E` | ≥ 6.5:1 | Nama kreator, deskripsi, metadata jarak/tanggal |
-| `primary` | `#C84B31` | `#E56B4E` | ≥ 4.6:1 | Tombol CTA utama (*Beli*, *Publish*, *Setujui*), tab aktif |
-| `onPrimary` | `#FFFFFF` | `#121110` | ≥ 4.6:1 | Teks/ikon di atas `primary` |
-| `success` | `#1B6B52` | `#34D399` | ≥ 6.3:1 | Badge `Personal (Gratis)`, status `Approved`, lencana *Verified Review* |
-| `warning` | `#B45309` | `#FBBF24` | ≥ 5.0:1 | Status `Pending`, badge `Eksklusif (1x Jual)`, *Offline Banner* |
+| `background` | `#FFF6C0` | `#111813` | Basis | Latar belakang Scaffold utama (menyatu dengan latar logo) |
+| `surface` | `#FFFDF2` | `#19241D` | Basis | Kartu karya, bottom sheet, input field, dialog |
+| `surfaceVariant` | `#F5EBA8` | `#233228` | Basis | Filter chip non-aktif, placeholder thumbnail, banner sekunder |
+| `border` | `#E4D88F` | `#2F4235` | Subtle | Garis tepi `1px` kartu, input, dan divider |
+| `textPrimary` | `#16241B` | `#F5F6EC` | > 13:1 | Judul layar, judul karya, teks utama, ikon aktif |
+| `textSecondary` | `#465C4E` | `#A7BBA9` | ≥ 6.2:1 | Nama kreator, deskripsi, metadata jarak/tanggal |
+| `primary` | `#2F6B3F` | `#7FB77E` | ≥ 6.4:1 | **Warna Ikon Utama** — tombol CTA utama, tab aktif, identitas Rupaka |
+| `secondary` | `#7FB77E` | `#2F6B3F` | Brand | **Warna Ikon Sekunder** — aksen dekoratif & highlight halus |
+| `onPrimary` | `#FFFFFF` | `#0F1A13` | ≥ 6.4:1 | Teks/ikon di atas `primary` |
+| `success` | `#2F6B3F` | `#7FB77E` | ≥ 6.4:1 | Badge `Personal (Gratis)`, status `Approved`, lencana *Verified Review* |
+| `warning` | `#A15C07` | `#F5C451` | ≥ 5.0:1 | Status `Pending`, badge `Eksklusif (1x Jual)`, *Offline Banner* |
 | `danger` | `#B91C1C` | `#F87171` | ≥ 6.5:1 | Status `Rejected`, badge `Sold Out`, error validasi form |
+| `shimmerBase` | `#EFE49E` | `#233228` | Subtle | Warna dasar skeleton shimmer |
+| `shimmerHighlight` | `#FFFBE0` | `#304336` | Subtle | Warna kilau skeleton shimmer |
 
 ### 2.2. Skala Tipografi (`google_fonts`)
 
