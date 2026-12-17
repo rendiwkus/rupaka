@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -16,8 +17,10 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/rupaka_button.dart';
 import '../../../../core/widgets/rupaka_overlays.dart';
 import '../../../auth_profile/presentation/providers/auth_provider.dart';
+import '../../data/draft_storage_service.dart';
 import '../../data/publish_repository.dart';
 import '../providers/publish_provider.dart';
+import '../widgets/draft_banner.dart';
 import '../widgets/license_selector.dart';
 
 typedef PublishPreviewPicker = Future<PublishMediaFile?> Function(
@@ -35,12 +38,14 @@ class PublishScreen extends StatelessWidget {
     this.previewPicker,
     this.assetPicker,
     this.locationService,
+    this.draftStorageService,
   });
 
   final PublishProvider? publishProvider;
   final PublishPreviewPicker? previewPicker;
   final PublishAssetPicker? assetPicker;
   final LocationService? locationService;
+  final DraftStorageService? draftStorageService;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +56,7 @@ class PublishScreen extends StatelessWidget {
           previewPicker: previewPicker,
           assetPicker: assetPicker,
           locationService: locationService,
+          draftStorageService: draftStorageService,
         ),
       );
     }
@@ -67,6 +73,7 @@ class PublishScreen extends StatelessWidget {
         previewPicker: previewPicker,
         assetPicker: assetPicker,
         locationService: locationService,
+        draftStorageService: draftStorageService,
       );
     }
 
@@ -76,6 +83,7 @@ class PublishScreen extends StatelessWidget {
         previewPicker: previewPicker,
         assetPicker: assetPicker,
         locationService: locationService,
+        draftStorageService: draftStorageService,
       ),
     );
   }
@@ -86,11 +94,13 @@ class _PublishScreenBody extends StatefulWidget {
     this.previewPicker,
     this.assetPicker,
     this.locationService,
+    this.draftStorageService,
   });
 
   final PublishPreviewPicker? previewPicker;
   final PublishAssetPicker? assetPicker;
   final LocationService? locationService;
+  final DraftStorageService? draftStorageService;
 
   @override
   State<_PublishScreenBody> createState() => _PublishScreenBodyState();
@@ -113,23 +123,129 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
   double? _longitude;
   bool _isDetectingLocation = false;
   bool _showMediaErrors = false;
+  PublishDraft? _pendingDraft;
+  Timer? _draftDebounce;
+  bool _suppressDraftAutoSave = false;
 
   LocationService get _locationService =>
       widget.locationService ?? const LocationService();
+  DraftStorageService get _draftStorage =>
+      widget.draftStorageService ?? const DraftStorageService();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkCreatorQris());
+    _titleController.addListener(_scheduleDraftSave);
+    _descriptionController.addListener(_scheduleDraftSave);
+    _priceController.addListener(_scheduleDraftSave);
+    _cityController.addListener(_scheduleDraftSave);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkCreatorQris();
+      _loadSavedDraft();
+    });
   }
 
   @override
   void dispose() {
+    _draftDebounce?.cancel();
     _titleController.dispose();
     _descriptionController.dispose();
     _priceController.dispose();
     _cityController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadSavedDraft() async {
+    final draft = await _draftStorage.loadDraft();
+    if (!mounted || draft == null) return;
+    setState(() => _pendingDraft = draft);
+  }
+
+  void _scheduleDraftSave() {
+    if (_suppressDraftAutoSave || !mounted) return;
+    _draftDebounce?.cancel();
+    _draftDebounce = Timer(
+      const Duration(milliseconds: 500),
+      _persistCurrentDraft,
+    );
+  }
+
+  Future<void> _persistCurrentDraft() async {
+    if (!mounted || _suppressDraftAutoSave) return;
+    final cityText = _cityController.text.trim();
+    final parsedPrice = int.tryParse(_priceController.text.trim()) ?? 0;
+
+    final draft = PublishDraft(
+      title: _titleController.text,
+      description: _descriptionController.text,
+      category: _category.value,
+      licenseType: _licenseType.value,
+      price: _licenseType.isPaid ? parsedPrice : 0,
+      city: cityText.isEmpty ? null : cityText,
+      latitude: _latitude,
+      longitude: _longitude,
+      savedAt: DateTime.now(),
+    );
+
+    if (!draft.hasContent) {
+      await _draftStorage.clearDraft();
+      return;
+    }
+
+    await _draftStorage.saveDraft(draft);
+  }
+
+  Future<void> _restoreDraft() async {
+    final draft = _pendingDraft;
+    if (draft == null) return;
+
+    _draftDebounce?.cancel();
+    _suppressDraftAutoSave = true;
+    try {
+      final restoredLicense = draft.licenseEnum;
+      _titleController.text = draft.title;
+      _descriptionController.text = draft.description;
+      _cityController.text = draft.city ?? '';
+      _priceController.text = restoredLicense.isPaid
+          ? (draft.price > 0 ? draft.price.toString() : '')
+          : '0';
+
+      setState(() {
+        _category = draft.categoryEnum;
+        _licenseType = restoredLicense;
+        _latitude = draft.latitude;
+        _longitude = draft.longitude;
+        _pendingDraft = null;
+      });
+    } finally {
+      _suppressDraftAutoSave = false;
+    }
+
+    if (draft.licenseEnum.isPaid && mounted) {
+      final provider = context.read<PublishProvider>();
+      if (provider.hasCreatorQris != true) {
+        await _checkCreatorQris();
+      }
+    }
+
+    if (!mounted) return;
+    showRupakaSnackBar(
+      context,
+      message: 'Draf berhasil dipulihkan.',
+      type: RupakaSnackBarType.success,
+    );
+  }
+
+  Future<void> _discardDraft() async {
+    _draftDebounce?.cancel();
+    await _draftStorage.clearDraft();
+    if (!mounted) return;
+    setState(() => _pendingDraft = null);
+    showRupakaSnackBar(
+      context,
+      message: 'Draf lokal dihapus.',
+      type: RupakaSnackBarType.info,
+    );
   }
 
   Future<bool> _checkCreatorQris() async {
@@ -309,14 +425,20 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
 
   void _onLicenseChanged(LicenseType next) {
     if (_licenseType == next) return;
-    setState(() {
-      _licenseType = next;
-      if (next == LicenseType.personal) {
-        _priceController.text = '0';
-      } else if (_priceController.text.trim() == '0') {
-        _priceController.clear();
-      }
-    });
+    _suppressDraftAutoSave = true;
+    try {
+      setState(() {
+        _licenseType = next;
+        if (next == LicenseType.personal) {
+          _priceController.text = '0';
+        } else if (_priceController.text.trim() == '0') {
+          _priceController.clear();
+        }
+      });
+    } finally {
+      _suppressDraftAutoSave = false;
+    }
+    _scheduleDraftSave();
 
     if (next.isPaid) {
       final provider = context.read<PublishProvider>();
@@ -345,6 +467,7 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
         _latitude = position.latitude;
         _longitude = position.longitude;
       });
+      _scheduleDraftSave();
       showRupakaSnackBar(
         context,
         message: 'Koordinat lokasi GPS berhasil dideteksi.',
@@ -386,6 +509,7 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
       _latitude = null;
       _longitude = null;
     });
+    _scheduleDraftSave();
   }
 
   Future<void> _submit() async {
@@ -453,6 +577,9 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
     if (!mounted) return;
 
     if (created != null) {
+      _draftDebounce?.cancel();
+      await _draftStorage.clearDraft();
+      if (!mounted) return;
       showRupakaSnackBar(
         context,
         message: 'Karya "${created.title}" berhasil dipublikasikan.',
@@ -469,20 +596,27 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
   }
 
   void _resetForm() {
-    _formKey.currentState?.reset();
-    _titleController.clear();
-    _descriptionController.clear();
-    _priceController.text = '0';
-    _cityController.clear();
-    setState(() {
-      _previewFile = null;
-      _assetFile = null;
-      _category = ArtworkCategory.ilustrasi;
-      _licenseType = LicenseType.personal;
-      _latitude = null;
-      _longitude = null;
-      _showMediaErrors = false;
-    });
+    _draftDebounce?.cancel();
+    _suppressDraftAutoSave = true;
+    try {
+      _formKey.currentState?.reset();
+      _titleController.clear();
+      _descriptionController.clear();
+      _priceController.text = '0';
+      _cityController.clear();
+      setState(() {
+        _previewFile = null;
+        _assetFile = null;
+        _category = ArtworkCategory.ilustrasi;
+        _licenseType = LicenseType.personal;
+        _latitude = null;
+        _longitude = null;
+        _pendingDraft = null;
+        _showMediaErrors = false;
+      });
+    } finally {
+      _suppressDraftAutoSave = false;
+    }
     context.read<PublishProvider>().resetProgress();
   }
 
@@ -516,6 +650,16 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
             children: [
+              if (_pendingDraft != null) ...[
+                DraftBanner(
+                  draft: _pendingDraft!,
+                  enabled: !isSubmitting,
+                  onRestore: _restoreDraft,
+                  onDiscard: _discardDraft,
+                ),
+                const SizedBox(height: 16),
+              ],
+
               // 1. Pratinjau Gambar (image_picker -> Galeri / Kamera)
               Text('Pratinjau Karya', style: textTheme.titleMedium),
               const SizedBox(height: 4),
@@ -643,6 +787,7 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
                         : (_) {
                             HapticFeedback.selectionClick();
                             setState(() => _category = category);
+                            _scheduleDraftSave();
                           },
                   );
                 }).toList(),
