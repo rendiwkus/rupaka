@@ -11,6 +11,7 @@ import 'package:project_uas_pemrograman_mobile/core/widgets/license_badge.dart';
 import 'package:project_uas_pemrograman_mobile/core/widgets/offline_banner.dart';
 import 'package:project_uas_pemrograman_mobile/core/widgets/rupaka_shimmer.dart';
 import 'package:project_uas_pemrograman_mobile/core/widgets/rupaka_state_views.dart';
+import 'package:project_uas_pemrograman_mobile/features/detail_checkout/presentation/screens/artwork_detail_screen.dart';
 import 'package:project_uas_pemrograman_mobile/features/explore/data/explore_cache_service.dart';
 import 'package:project_uas_pemrograman_mobile/features/explore/data/explore_repository.dart';
 import 'package:project_uas_pemrograman_mobile/features/explore/presentation/providers/explore_provider.dart';
@@ -205,7 +206,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Detail Karya'), findsWidgets);
-        expect(find.textContaining('ID: art-free'), findsOneWidget);
+        final detailFinder = find.byType(ArtworkDetailScreen);
+        expect(detailFinder, findsOneWidget);
+        expect(
+          tester.widget<ArtworkDetailScreen>(detailFinder).artworkId,
+          'art-free',
+        );
         provider.dispose();
       },
     );

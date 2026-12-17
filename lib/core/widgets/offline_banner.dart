@@ -27,6 +27,58 @@ class OfflineBanner extends StatelessWidget {
         ? Duration.zero
         : const Duration(milliseconds: 260);
 
+    final content = isOffline
+        ? Padding(
+            padding: margin,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: colors.warning.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+                border: Border.all(
+                  color: colors.warning.withValues(alpha: 0.42),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.cloud_off_rounded,
+                    size: 18,
+                    color: colors.warning,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      message,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (onRetry != null)
+                    TextButton(
+                      onPressed: onRetry,
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.warning,
+                        minimumSize: const Size(48, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: const Text('Muat Ulang'),
+                    ),
+                ],
+              ),
+            ),
+          )
+        : const SizedBox.shrink();
+
+    if (disableAnimations) {
+      return content;
+    }
+
     return AnimatedSize(
       duration: duration,
       curve: Curves.easeOutExpo,
@@ -35,53 +87,7 @@ class OfflineBanner extends StatelessWidget {
         opacity: isOffline ? 1.0 : 0.0,
         duration: duration,
         curve: Curves.easeOutExpo,
-        child: isOffline
-            ? Padding(
-                padding: margin,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-                    border: Border.all(
-                      color: colors.warning.withValues(alpha: 0.42),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.cloud_off_rounded,
-                        size: 18,
-                        color: colors.warning,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          message,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      if (onRetry != null)
-                        TextButton(
-                          onPressed: onRetry,
-                          style: TextButton.styleFrom(
-                            foregroundColor: colors.warning,
-                            minimumSize: const Size(48, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                          ),
-                          child: const Text('Muat Ulang'),
-                        ),
-                    ],
-                  ),
-                ),
-              )
-            : const SizedBox.shrink(),
+        child: content,
       ),
     );
   }

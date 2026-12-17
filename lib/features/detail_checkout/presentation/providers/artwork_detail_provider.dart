@@ -98,15 +98,17 @@ class ArtworkDetailProvider extends ChangeNotifier {
 
     try {
       final uid = currentUserId;
-      final bundleFuture = _repository.fetchArtworkDetail(artworkId);
-      final orderFuture = uid != null
-          ? _repository.fetchUserOrderStatus(artworkId, uid)
-          : Future<OrderModel?>.value(null);
-      final reviewsFuture = _repository.fetchArtworkReviews(artworkId);
+      final results = await Future.wait<Object?>([
+        _repository.fetchArtworkDetail(artworkId),
+        uid != null
+            ? _repository.fetchUserOrderStatus(artworkId, uid)
+            : Future<OrderModel?>.value(null),
+        _repository.fetchArtworkReviews(artworkId),
+      ]);
 
-      final bundle = await bundleFuture;
-      final order = await orderFuture;
-      final reviews = await reviewsFuture;
+      final bundle = results[0]! as ArtworkDetailBundle;
+      final order = results[1] as OrderModel?;
+      final reviews = results[2]! as List<ReviewModel>;
 
       _artwork = bundle.artwork;
       _creatorAvatarSignedUrl = bundle.creatorAvatarSignedUrl;

@@ -8,6 +8,12 @@ import '../../features/auth_profile/presentation/screens/qris_setup_screen.dart'
 import '../../features/auth_profile/presentation/screens/register_screen.dart';
 import '../../features/auth_profile/presentation/screens/welcome_screen.dart';
 import '../../features/auth_profile/presentation/widgets/rupaka_brand_mark.dart';
+import '../../features/detail_checkout/presentation/screens/artwork_detail_screen.dart';
+import '../../features/detail_checkout/presentation/screens/checkout_qris_screen.dart';
+import '../../features/orders_collection/data/collection_repository.dart';
+import '../../features/orders_collection/presentation/screens/license_certificate_screen.dart';
+import '../../models/artwork_model.dart';
+import '../../models/order_model.dart';
 import '../theme/app_colors.dart';
 import '../widgets/rupaka_state_views.dart';
 import 'main_shell_screen.dart';
@@ -70,24 +76,50 @@ abstract final class AppRouter {
           builder: (_) => MainShellScreen(initialIndex: tabIndex),
         );
       case AppRoutes.artworkDetail:
-        final artworkId = settings.arguments?.toString() ?? '-';
+        final rawArg = settings.arguments;
+        final artworkId = rawArg is ArtworkModel
+            ? rawArg.id
+            : rawArg?.toString().trim() ?? '';
+        if (artworkId.isEmpty) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const _PendingRouteScreen(
+              title: 'Detail Karya',
+              description: 'ID karya tidak ditemukan untuk ditampilkan.',
+              icon: Icons.palette_outlined,
+            ),
+          );
+        }
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => _PendingRouteScreen(
-            title: 'Detail Karya',
-            description:
-                'Layar detail karya (ID: $artworkId) akan tersedia setelah modul Anggota 4 (T16) di-merge.',
-            icon: Icons.palette_outlined,
-          ),
+          builder: (_) => ArtworkDetailScreen(artworkId: artworkId),
         );
       case AppRoutes.checkoutQris:
-        return MaterialPageRoute<void>(
+        final args = settings.arguments;
+        ArtworkModel? artwork;
+        String? qrisSignedUrl;
+        if (args is ArtworkModel) {
+          artwork = args;
+        } else if (args is Map<String, dynamic> &&
+            args['artwork'] is ArtworkModel) {
+          artwork = args['artwork'] as ArtworkModel;
+          qrisSignedUrl = args['qrisSignedUrl'] as String?;
+        }
+        if (artwork == null) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => const _PendingRouteScreen(
+              title: 'Checkout QRIS',
+              description: 'Data karya tidak tersedia untuk melanjutkan pembayaran.',
+              icon: Icons.qr_code_2_rounded,
+            ),
+          );
+        }
+        return MaterialPageRoute<OrderModel>(
           settings: settings,
-          builder: (_) => const _PendingRouteScreen(
-            title: 'Checkout QRIS',
-            description:
-                'Layar pembayaran QRIS akan tersedia setelah modul Anggota 4 (T19) di-merge.',
-            icon: Icons.qr_code_2_rounded,
+          builder: (_) => CheckoutQrisScreen(
+            artwork: artwork!,
+            qrisSignedUrl: qrisSignedUrl,
           ),
         );
       case AppRoutes.myArtworks:
@@ -101,14 +133,42 @@ abstract final class AppRouter {
           ),
         );
       case AppRoutes.licenseCertificate:
+        final args = settings.arguments;
+        if (args is OfflineCertificate) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => LicenseCertificateScreen(certificate: args),
+          );
+        }
+        if (args is OrderModel) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => LicenseCertificateScreen.fromOrder(args),
+          );
+        }
+        if (args is Map<String, dynamic>) {
+          final cert = args['certificate'] as OfflineCertificate?;
+          final order = args['order'] as OrderModel?;
+          final orderId = args['orderId']?.toString();
+          final isOffline = args['isOffline'] == true;
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => order != null
+                ? LicenseCertificateScreen.fromOrder(
+                    order,
+                    isOffline: isOffline,
+                  )
+                : LicenseCertificateScreen(
+                    certificate: cert,
+                    orderId: orderId,
+                    isOffline: isOffline,
+                  ),
+          );
+        }
+        final orderId = args?.toString().trim();
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => const _PendingRouteScreen(
-            title: 'Sertifikat Lisensi',
-            description:
-                'Kartu sertifikat lisensi offline akan tersedia setelah modul Anggota 5 (T24) di-merge.',
-            icon: Icons.verified_outlined,
-          ),
+          builder: (_) => LicenseCertificateScreen(orderId: orderId),
         );
       case AppRoutes.qrisSetup:
         return MaterialPageRoute<void>(
