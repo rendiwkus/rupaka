@@ -91,6 +91,7 @@ create index if not exists idx_orders_buyer_status on public.orders(buyer_id, st
 create index if not exists idx_orders_creator_status on public.orders(creator_id, status);
 create index if not exists idx_orders_artwork_status on public.orders(artwork_id, status);
 create index if not exists idx_reviews_artwork on public.reviews(artwork_id, created_at desc);
+create index if not exists idx_reviews_buyer on public.reviews(buyer_id);
 
 -- Bucket Storage Privat `rupaka-media`
 insert into storage.buckets (id, name, public, file_size_limit)

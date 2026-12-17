@@ -89,3 +89,15 @@
 - **Catatan / Koreksi Manual:**
   - `AppRootGate` mengelola peralihan Welcome → Login/Register di dalam root widget sehingga transisi otomatis menuju `MainShellScreen` saat callback OAuth/login berhasil selalu reaktif tanpa tertimpa route stack.
   - Membungkus `SwitchListTile` di tab Profil placeholder dengan `Material` agar efek ripple ink tidak tertutup `DecoratedBox` (aturan Flutter 3.50).
+
+---
+
+### [2026-12-17] — Setup Supabase Live Project (`Rupaka`) & Hardening Advisor
+- **Tujuan:** Memprovisi project Supabase live `Rupaka`, menerapkan seluruh DDL + RLS + Storage bucket privat + 3 RPC atomik + trigger `on_auth_user_created`, mengecek Security/Performance Advisors, dan membuat file lokal `env.json` (gitignored).
+- **Tindakan pada Supabase Cloud:**
+  - Mem-pause project lama `KosFinder` (`vmsiwvbqllmpetujumze`) karena kuota Free plan (2 project aktif) penuh.
+  - Membuat project baru `Rupaka` (`iylszlfguqjdbtzhpybl`) pada organisasi `project baru` di region `ap-southeast-1` (Singapore, PostgreSQL 17.12).
+  - Menerapkan 3 migrasi: `initial_schema`, `rls_and_rpc`, dan `harden_trigger_and_review_index`.
+  - Verifikasi langsung: 5 tabel aktif dengan RLS, bucket privat `rupaka-media` terbentuk, 5 fungsi (`claim_free_artwork`, `approve_rupaka_order`, `reject_rupaka_order`, `generate_license_code`, `handle_new_user`) dan trigger `on_auth_user_created` aktif, serta uji `generate_license_code()` menghasilkan format `RPK-2026-XXXXXX`.
+  - Hardening advisor: mencabut `EXECUTE` pada `handle_new_user()` dari `public`/`anon`/`authenticated` (warning anon `SECURITY DEFINER` turun ke 0) dan menambahkan indeks `idx_reviews_buyer`.
+  - Membuat `env.json` lokal (terverifikasi masuk `.gitignore:51`, tidak pernah di-commit).
