@@ -232,7 +232,10 @@ class _ExploreFilterChip extends StatelessWidget {
               ? Duration.zero
               : const Duration(milliseconds: 180),
           curve: Curves.easeOut,
-          constraints: const BoxConstraints(minHeight: 40),
+          constraints: const BoxConstraints(
+            minWidth: AppTheme.minTouchTarget,
+            minHeight: AppTheme.minTouchTarget,
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: backgroundColor,
