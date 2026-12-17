@@ -68,3 +68,20 @@
   - `docs/ai-log/anggota-2.md` (diubah — catatan sesi T08)
 - **Verifikasi:** ...
 - **Catatan / Koreksi Manual:** ...
+
+
+---
+
+### [2026-12-17] — T09
+- **Tujuan:** Mengintegrasikan `LocationService` (`geolocator`) pada fitur filter **"Kreator Terdekat"** dengan perhitungan jarak Haversine (km), pengurutan dari terdekat, tampilan label jarak di `ArtworkCard`, serta penanganan aman jika izin GPS ditolak (`denied`/`deniedForever`), layanan GPS mati, atau karya tidak memiliki koordinat.
+- **Dokumen Acuan:** `AGENTS.md`, `docs/prompts/prompt-anggota-2-brilianta.md`, `docs/SRS.md` (`FR-09`), `docs/SDD.md` (Bagian 8 — Haversine), `docs/ARCHITECTURE.md`, `docs/TASKS.md`
+- **Prompt / Instruksi ke AI:**
+  > Baca AGENTS.md, docs/prompts/prompt-anggota-2-brilianta.md, docs/SRS.md, docs/ARCHITECTURE.md, dan docs/TASKS.md. Periksa apakah layanan lokasi (LocationService) sudah ada di lib/core/ dan gunakan itu jika tersedia. Kerjakan HANYA task T09 (Anggota 2) di folder lib/features/explore/. Integrasikan GPS (geolocator) dengan penanganan aman saat izin ditolak atau GPS mati, hitung jarak (km) ke koordinat kreator, tampilkan jarak di kartu karya, aktifkan pengurutan "Kreator Terdekat", pastikan aman jika karya tanpa koordinat, lalu append log ke docs/ai-log/anggota-2.md.
+- **File yang Dibuat / Diubah:**
+  - `lib/features/explore/presentation/providers/explore_provider.dart` (diubah — integrasi `LocationService`, tambah `NearbyFilterResult`, state `isNearbyEnabled`/`isLocating`, method `toggleNearbyFilter()`, pengurutan Haversine terdekat di `_applyFilters()`)
+  - `lib/features/explore/presentation/widgets/nearby_creator_chip.dart` (baru — chip toggle "Terdekat" dengan spinner inline saat mendeteksi lokasi)
+  - `lib/features/explore/presentation/screens/explore_screen.dart` (diubah — pasang `NearbyCreatorChip` pada `FilterBar.trailingFilter` & tampilkan `showRupakaSnackBar` + aksi `Pengaturan` bila izin ditolak permanen / GPS mati)
+  - `test/unit/explore_provider_test.dart` (diubah — tambah unit test Haversine sorting, karya tanpa koordinat, dan fallback izin GPS ditolak)
+  - `docs/ai-log/anggota-2.md` (diubah — catatan sesi T09)
+- **Verifikasi:** ...
+- **Catatan / Koreksi Manual:** ...

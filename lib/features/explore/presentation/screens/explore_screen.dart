@@ -10,6 +10,7 @@ import '../../../../core/widgets/rupaka_state_views.dart';
 import '../providers/explore_provider.dart';
 import '../widgets/artwork_card.dart';
 import '../widgets/filter_bar.dart';
+import '../widgets/nearby_creator_chip.dart';
 
 /// Layar utama Galeri Explore (`Screen -> ExploreProvider -> ExploreRepository`).
 class ExploreScreen extends StatelessWidget {
@@ -82,6 +83,31 @@ class _ExploreViewState extends State<_ExploreView> {
     }
   }
 
+  Future<void> _handleToggleNearby(ExploreProvider provider) async {
+    final result = await provider.toggleNearbyFilter();
+    if (!mounted) return;
+
+    if (result.errorMessage != null) {
+      final hasSettingsAction =
+          result.isPermanentlyDenied || result.isServiceDisabled;
+      showRupakaSnackBar(
+        context,
+        message: result.errorMessage!,
+        type: RupakaSnackBarType.warning,
+        actionLabel: hasSettingsAction ? 'Pengaturan' : null,
+        onAction: hasSettingsAction
+            ? () {
+                if (result.isServiceDisabled) {
+                  provider.openLocationSettings();
+                } else {
+                  provider.openAppSettings();
+                }
+              }
+            : null,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -112,6 +138,11 @@ class _ExploreViewState extends State<_ExploreView> {
             onCategorySelected: provider.setCategory,
             onPriceFilterSelected: provider.setPriceFilter,
             onLicenseSelected: provider.setLicense,
+            trailingFilter: NearbyCreatorChip(
+              isSelected: provider.isNearbyEnabled,
+              isLoading: provider.isLocating,
+              onTap: () => _handleToggleNearby(provider),
+            ),
           ),
           Expanded(
             child: _buildBody(context, provider, colorScheme),

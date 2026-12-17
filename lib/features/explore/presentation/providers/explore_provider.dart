@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/services/location_service.dart';
 import '../../../../models/artwork_model.dart';
 import '../../data/explore_repository.dart';
 
@@ -19,17 +20,38 @@ enum ExplorePriceFilter {
   final String label;
 }
 
+/// Hasil toggle filter GPS "Kreator Terdekat" agar UI bisa menampilkan pesan/tautan pengaturan.
+class NearbyFilterResult {
+  const NearbyFilterResult({
+    required this.isEnabled,
+    this.errorMessage,
+    this.isPermanentlyDenied = false,
+    this.isServiceDisabled = false,
+  });
+
+  final bool isEnabled;
+  final String? errorMessage;
+  final bool isPermanentlyDenied;
+  final bool isServiceDisabled;
+}
+
 /// State management galeri Explore (`Screen -> ExploreProvider -> ExploreRepository`).
 class ExploreProvider extends ChangeNotifier {
-  ExploreProvider({ExploreRepository? repository})
-      : _repository = repository ?? const ExploreRepository();
+  ExploreProvider({
+    ExploreRepository? repository,
+    LocationService? locationService,
+  })  : _repository = repository ?? const ExploreRepository(),
+        _locationService = locationService ?? const LocationService();
 
   static const Duration defaultSearchDebounce = Duration(milliseconds: 350);
 
   final ExploreRepository _repository;
+  final LocationService _locationService;
 
   bool _isLoading = false;
   bool _isRefreshing = false;
+  bool _isLocating = false;
+  bool _isNearbyEnabled = false;
   bool _isDisposed = false;
   String? _errorMessage;
   List<ArtworkModel> _artworks = const [];
@@ -39,10 +61,14 @@ class ExploreProvider extends ChangeNotifier {
   String? _selectedCategory;
   String? _selectedLicense;
   ExplorePriceFilter _selectedPriceFilter = ExplorePriceFilter.all;
+  double? _userLatitude;
+  double? _userLongitude;
   Timer? _searchDebounce;
 
   bool get isLoading => _isLoading;
   bool get isRefreshing => _isRefreshing;
+  bool get isLocating => _isLocating;
+  bool get isNearbyEnabled => _isNearbyEnabled;
   String? get errorMessage => _errorMessage;
   bool get hasError => _errorMessage != null;
   List<ArtworkModel> get artworks => List<ArtworkModel>.unmodifiable(_artworks);
@@ -58,7 +84,8 @@ class ExploreProvider extends ChangeNotifier {
       _searchQuery.isNotEmpty ||
       _selectedCategory != null ||
       _selectedLicense != null ||
-      _selectedPriceFilter != ExplorePriceFilter.all;
+      _selectedPriceFilter != ExplorePriceFilter.all ||
+      _isNearbyEnabled;
 
   /// Menentukan state UI aktif: `loading`, `error`, `empty`, atau `data`.
   ExploreViewState get viewState {
@@ -156,7 +183,56 @@ class ExploreProvider extends ChangeNotifier {
     _safeNotify();
   }
 
-  /// Mengembalikan seluruh filter & pencarian ke kondisi awal.
+  /// Mengaktifkan atau menonaktifkan pengurutan "Kreator Terdekat" berbasis GPS (Haversine).
+  Future<NearbyFilterResult> toggleNearbyFilter() async {
+    if (_isLocating) {
+      return NearbyFilterResult(isEnabled: _isNearbyEnabled);
+    }
+
+    if (_isNearbyEnabled) {
+      _isNearbyEnabled = false;
+      _applyFilters();
+      _safeNotify();
+      return const NearbyFilterResult(isEnabled: false);
+    }
+
+    _isLocating = true;
+    _safeNotify();
+
+    try {
+      final position = await _locationService.getCurrentPosition();
+      _userLatitude = position.latitude;
+      _userLongitude = position.longitude;
+      _isNearbyEnabled = true;
+      _applyFilters();
+      return const NearbyFilterResult(isEnabled: true);
+    } on LocationException catch (e) {
+      _isNearbyEnabled = false;
+      return NearbyFilterResult(
+        isEnabled: false,
+        errorMessage: e.message,
+        isPermanentlyDenied: e.isPermanentlyDenied,
+        isServiceDisabled: e.isServiceDisabled,
+      );
+    } catch (_) {
+      _isNearbyEnabled = false;
+      return const NearbyFilterResult(
+        isEnabled: false,
+        errorMessage:
+            'Gagal mengambil lokasi perangkat. Pastikan GPS aktif lalu coba lagi.',
+      );
+    } finally {
+      _isLocating = false;
+      _safeNotify();
+    }
+  }
+
+  Future<bool> openLocationSettings() =>
+      _locationService.openLocationSettings();
+
+  Future<bool> openAppSettings() => _locationService.openAppSettings();
+
+  /// Mengembalikan seluruh filter, pencarian, dan mode terdekat ke kondisi awal.
   void resetFilters() {
     _searchDebounce?.cancel();
     if (!hasActiveFilters) return;
@@ -164,6 +240,7 @@ class ExploreProvider extends ChangeNotifier {
     _selectedCategory = null;
     _selectedLicense = null;
     _selectedPriceFilter = ExplorePriceFilter.all;
+    _isNearbyEnabled = false;
     _applyFilters();
     _safeNotify();
   }
@@ -171,7 +248,7 @@ class ExploreProvider extends ChangeNotifier {
   void _applyFilters() {
     final queryLower = _searchQuery.toLowerCase();
 
-    _filteredArtworks = _artworks.where((artwork) {
+    final matched = _artworks.where((artwork) {
       if (queryLower.isNotEmpty) {
         final matchesTitle = artwork.title.toLowerCase().contains(queryLower);
         final matchesDesc =
@@ -197,7 +274,37 @@ class ExploreProvider extends ChangeNotifier {
       }
 
       return true;
-    }).toList();
+    });
+
+    if (_isNearbyEnabled &&
+        _userLatitude != null &&
+        _userLongitude != null) {
+      final withCoords = <ArtworkModel>[];
+      final withoutCoords = <ArtworkModel>[];
+
+      for (final artwork in matched) {
+        if (artwork.hasCoordinates) {
+          final distanceKm = _locationService.calculateDistanceKm(
+            _userLatitude!,
+            _userLongitude!,
+            artwork.latitude!,
+            artwork.longitude!,
+          );
+          withCoords.add(artwork.copyWith(distanceKm: distanceKm));
+        } else {
+          withoutCoords.add(artwork);
+        }
+      }
+
+      withCoords.sort(
+        (a, b) => (a.distanceKm ?? double.infinity)
+            .compareTo(b.distanceKm ?? double.infinity),
+      );
+      _filteredArtworks = [...withCoords, ...withoutCoords];
+      return;
+    }
+
+    _filteredArtworks = matched.toList();
   }
 
   void _safeNotify() {
