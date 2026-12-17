@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -226,6 +227,172 @@ class PublishRepository {
     return qrisUrl != null && qrisUrl.trim().isNotEmpty;
   }
 
+  /// Mengambil seluruh karya milik [creatorId] (`active`, `sold_out`, dan `archived`)
+  /// beserta Signed URL pratinjau untuk halaman Karyaku (FR-15).
+  Future<List<ArtworkModel>> fetchMyArtworks(String creatorId) async {
+    final trimmedCreatorId = creatorId.trim();
+    if (trimmedCreatorId.isEmpty) {
+      throw const PublishValidationException(
+        'Sesi kreator tidak ditemukan. Silakan login kembali.',
+      );
+    }
+
+    final rows = await _client
+        .from('artworks')
+        .select()
+        .eq('creator_id', trimmedCreatorId)
+        .order('created_at', ascending: false);
+
+    final artworks = rows
+        .map((row) => ArtworkModel.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
+
+    return Future.wait(
+      artworks.map((artwork) async {
+        final signedUrl = await _createOptionalSignedUrl(artwork.previewUrl);
+        return signedUrl == null
+            ? artwork
+            : artwork.copyWith(previewSignedUrl: signedUrl);
+      }),
+    );
+  }
+
+  /// Memperbarui judul, deskripsi, dan harga karya di Karyaku.
+  /// Harga terkunci jika karya berstatus `sold_out` atau berlisensi `personal`.
+  Future<ArtworkModel> updateArtworkMetadata(
+    String id,
+    String title,
+    String description,
+    int price,
+  ) async {
+    final trimmedId = id.trim();
+    if (trimmedId.isEmpty) {
+      throw const PublishValidationException('ID karya tidak valid.');
+    }
+
+    final trimmedTitle = title.trim();
+    if (trimmedTitle.length < 3 || trimmedTitle.length > 100) {
+      throw const PublishValidationException(
+        'Judul karya harus terdiri dari 3–100 karakter.',
+      );
+    }
+
+    final trimmedDescription = description.trim();
+    if (trimmedDescription.length < 10) {
+      throw const PublishValidationException(
+        'Deskripsi karya minimal 10 karakter.',
+      );
+    }
+
+    final existingRow = await _client
+        .from('artworks')
+        .select()
+        .eq('id', trimmedId)
+        .single();
+    final existing = ArtworkModel.fromJson(Map<String, dynamic>.from(existingRow));
+
+    if (existing.isSoldOut && price != existing.price) {
+      throw const PublishValidationException(
+        'Harga karya berstatus Sold Out tidak dapat diubah.',
+      );
+    }
+
+    if (!existing.isSoldOut) {
+      if (existing.licenseEnum == LicenseType.personal && price != 0) {
+        throw const PublishValidationException(
+          'Karya dengan lisensi Personal wajib memiliki harga Rp 0.',
+        );
+      }
+      if (existing.licenseEnum.isPaid &&
+          price < AppConstants.minPaidArtworkPrice) {
+        throw PublishValidationException(
+          'Harga untuk lisensi ${existing.licenseEnum.shortLabel} minimal Rp 1.000.',
+        );
+      }
+    }
+
+    final payload = <String, dynamic>{
+      'title': trimmedTitle,
+      'description': trimmedDescription,
+      if (!existing.isSoldOut) 'price': price,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+
+    final updatedRow = await _client
+        .from('artworks')
+        .update(payload)
+        .eq('id', trimmedId)
+        .select()
+        .single();
+
+    final updated = ArtworkModel.fromJson(Map<String, dynamic>.from(updatedRow));
+    final signedUrl = await _createOptionalSignedUrl(updated.previewUrl);
+    return signedUrl == null
+        ? updated
+        : updated.copyWith(previewSignedUrl: signedUrl);
+  }
+
+  /// Mengubah status arsip karya (`active` <-> `archived`), nonaktif untuk `sold_out`.
+  Future<ArtworkModel> toggleArchiveStatus(
+    String id,
+    ArtworkStatus newStatus,
+  ) async {
+    final trimmedId = id.trim();
+    if (trimmedId.isEmpty) {
+      throw const PublishValidationException('ID karya tidak valid.');
+    }
+    if (newStatus == ArtworkStatus.soldOut) {
+      throw const PublishValidationException(
+        'Status Sold Out hanya dapat diatur melalui verifikasi pesanan.',
+      );
+    }
+
+    final existingRow = await _client
+        .from('artworks')
+        .select()
+        .eq('id', trimmedId)
+        .single();
+    final existing = ArtworkModel.fromJson(Map<String, dynamic>.from(existingRow));
+
+    if (existing.isSoldOut) {
+      throw const PublishValidationException(
+        'Karya berstatus Sold Out tidak dapat diarsipkan atau diaktifkan kembali.',
+      );
+    }
+
+    final updatedRow = await _client
+        .from('artworks')
+        .update({
+          'status': newStatus.value,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', trimmedId)
+        .neq('status', ArtworkStatus.soldOut.value)
+        .select()
+        .single();
+
+    final updated = ArtworkModel.fromJson(Map<String, dynamic>.from(updatedRow));
+    final signedUrl = await _createOptionalSignedUrl(updated.previewUrl);
+    return signedUrl == null
+        ? updated
+        : updated.copyWith(previewSignedUrl: signedUrl);
+  }
+
+  Future<String?> _createOptionalSignedUrl(String path) async {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    try {
+      return await _client.storage
+          .from(AppConstants.storageBucket)
+          .createSignedUrl(trimmed, AppConstants.previewSignedUrlSeconds);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Pemetaan error validasi, Storage, PostgREST, dan jaringan ke Bahasa Indonesia.
   String mapErrorMessage(Object error) {
     if (error is MediaValidationException) {
@@ -262,16 +429,21 @@ class PublishRepository {
       return 'Gagal menyimpan katalog karya ke server. Silakan coba lagi.';
     }
 
+    if (error is TimeoutException || error is AuthRetryableFetchException) {
+      return 'Tidak ada koneksi internet. Periksa jaringan Anda lalu coba lagi.';
+    }
+
     final raw = error.toString().toLowerCase();
     if (raw.contains('socketexception') ||
         raw.contains('failed host lookup') ||
         raw.contains('clientexception') ||
         raw.contains('timeoutexception') ||
-        raw.contains('timed out')) {
+        raw.contains('timed out') ||
+        raw.contains('network is unreachable')) {
       return 'Tidak ada koneksi internet. Periksa jaringan Anda lalu coba lagi.';
     }
 
-    return 'Terjadi kendala saat mempublikasikan karya. Silakan coba beberapa saat lagi.';
+    return 'Terjadi kendala saat memproses karya. Silakan coba beberapa saat lagi.';
   }
 
   static String _mimeTypeForExtension(String ext) {

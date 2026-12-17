@@ -22,6 +22,7 @@ import '../../data/publish_repository.dart';
 import '../providers/publish_provider.dart';
 import '../widgets/draft_banner.dart';
 import '../widgets/license_selector.dart';
+import 'my_artworks_screen.dart';
 
 typedef PublishPreviewPicker = Future<PublishMediaFile?> Function(
   ImageSource source,
@@ -635,9 +636,14 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
         title: const Text('Publikasikan Karya'),
         actions: [
           TextButton.icon(
+            key: const Key('open-my-artworks-button'),
             onPressed: isSubmitting
                 ? null
-                : () => Navigator.of(context).pushNamed(AppRoutes.myArtworks),
+                : () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MyArtworksScreen(),
+                      ),
+                    ),
             icon: const Icon(Icons.collections_bookmark_outlined, size: 18),
             label: const Text('Karyaku'),
           ),
