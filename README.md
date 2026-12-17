@@ -219,5 +219,6 @@ Baca dokumen berikut sebelum memulai coding atau memberi instruksi ke AI Agent:
 3. [docs/SRS.md](docs/SRS.md) — **Software Requirements Specification**: kebutuhan fungsional (`FR-01`–`FR-25`), non-fungsional (`NFR-01`–`NFR-08`), izin Android 13+/14+, dan matriks edge case
 4. [docs/SDD.md](docs/SDD.md) — **System Design Document**: arsitektur berlapis, ERD & SQL 5 tabel Supabase, RLS, 3 RPC atomik, Storage `rupaka-media`, kontrak Provider/Repository, dan skema cache lokal *(ringkasan cepat di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))*
 5. [docs/UI_UX_FLOW.md](docs/UI_UX_FLOW.md) — **UI/UX Flow & Design System**: token Light & Dark Mode WCAG AA, tipografi, user flow Kreator & Pembeli, spesifikasi 12 layar, dan checklist anti-slop
-6. [docs/TASKS.md](docs/TASKS.md) — **Task Breakdown (`T01`–`T25`)**: jadwal sprint menuju 19 Desember 2026, dependensi antar-task, dan template prompt Vibe Coding siap pakai per anggota
-7. `docs/ai-log/` — Log kolaborasi AI (Alur 11b) per anggota (`anggota-1.md` s.d. `anggota-5.md`)
+6. [docs/TASKS.md](docs/TASKS.md) — **Task Breakdown (`T01`–`T25`)**: jadwal sprint menuju 19 Desember 2026, dependensi antar-task, dan ringkasan alur kerja
+7. `docs/prompts/` — **Prompt Vibe Coding Siap Copy-Paste Per Anggota** (`prompt-anggota-1-rendi.md` s.d. `prompt-anggota-5-alit.md`, masing-masing berisi 5 prompt spesifik per task + prompt audit sebelum PR)
+8. `docs/ai-log/` — Log kolaborasi AI (Alur 11b) per anggota (`anggota-1.md` s.d. `anggota-5.md`)
