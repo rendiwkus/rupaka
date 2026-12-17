@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/rupaka_button.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/rupaka_brand_mark.dart';
 import 'login_screen.dart';
@@ -343,56 +344,38 @@ class _WelcomeBody extends StatelessWidget {
               child: SafeArea(
                 top: false,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 460),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const RupakaBrandMark(iconSize: 34, wordmarkSize: 22),
-                        const SizedBox(height: 14),
+                        const RupakaBrandMark(iconSize: 32, wordmarkSize: 21),
+                        const SizedBox(height: 10),
                         Text(
                           AppConstants.appTagline,
                           style: textTheme.headlineMedium?.copyWith(
                             letterSpacing: -0.5,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         Text(
                           AppConstants.appSubtitle,
                           style: textTheme.bodyMedium?.copyWith(
                             color: colors.textSecondary,
                           ),
                         ),
-                        const SizedBox(height: 22),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: isNavigating ? null : onStartPressed,
-                            child: isNavigating
-                                ? SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: colors.onPrimary,
-                                    ),
-                                  )
-                                : const Text('Mulai Sekarang'),
-                          ),
+                        const SizedBox(height: 16),
+                        RupakaButton(
+                          label: 'Mulai Sekarang',
+                          isLoading: isNavigating,
+                          onPressed: isNavigating ? null : onStartPressed,
                         ),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          child: TextButton(
-                            onPressed: isNavigating ? null : onLoginPressed,
-                            child: Text(
-                              'Sudah punya akun? Masuk',
-                              style: textTheme.labelLarge?.copyWith(
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                          ),
+                        const SizedBox(height: 6),
+                        RupakaButton(
+                          label: 'Sudah punya akun? Masuk',
+                          variant: RupakaButtonVariant.text,
+                          onPressed: isNavigating ? null : onLoginPressed,
                         ),
                       ],
                     ),

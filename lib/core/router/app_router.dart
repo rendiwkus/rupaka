@@ -1,0 +1,234 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../features/auth_profile/presentation/providers/auth_provider.dart';
+import '../../features/auth_profile/presentation/screens/login_screen.dart';
+import '../../features/auth_profile/presentation/screens/register_screen.dart';
+import '../../features/auth_profile/presentation/screens/welcome_screen.dart';
+import '../../features/auth_profile/presentation/widgets/rupaka_brand_mark.dart';
+import '../theme/app_colors.dart';
+import '../widgets/rupaka_state_views.dart';
+import 'main_shell_screen.dart';
+
+/// Daftar nama route terpusat Rupaka untuk digunakan seluruh 5 modul.
+abstract final class AppRoutes {
+  static const String root = '/';
+  static const String welcome = '/welcome';
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String home = '/home';
+  static const String artworkDetail = '/artwork-detail';
+  static const String checkoutQris = '/checkout-qris';
+  static const String myArtworks = '/my-artworks';
+  static const String licenseCertificate = '/license-certificate';
+  static const String qrisSetup = '/qris-setup';
+  static const String about = '/about';
+}
+
+/// Router terpusat Rupaka dengan fallback placeholder ringan agar seluruh proyek
+/// selalu dapat dikompilasi meski layar modul Anggota 2–5 belum di-merge.
+abstract final class AppRouter {
+  static Route<dynamic> onGenerateRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case AppRoutes.root:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const AppRootGate(),
+        );
+      case AppRoutes.welcome:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (context) => WelcomeScreen(
+            onStartPressed: () => Navigator.of(context)
+                .pushReplacementNamed(AppRoutes.register),
+            onLoginPressed: () =>
+                Navigator.of(context).pushReplacementNamed(AppRoutes.login),
+          ),
+        );
+      case AppRoutes.login:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (context) => LoginScreen(
+            onNavigateToRegister: () => Navigator.of(context)
+                .pushReplacementNamed(AppRoutes.register),
+          ),
+        );
+      case AppRoutes.register:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (context) => RegisterScreen(
+            onNavigateToLogin: () =>
+                Navigator.of(context).pushReplacementNamed(AppRoutes.login),
+          ),
+        );
+      case AppRoutes.home:
+        final tabIndex = settings.arguments is int ? settings.arguments as int : 0;
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => MainShellScreen(initialIndex: tabIndex),
+        );
+      case AppRoutes.artworkDetail:
+        final artworkId = settings.arguments?.toString() ?? '-';
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => _PendingRouteScreen(
+            title: 'Detail Karya',
+            description:
+                'Layar detail karya (ID: $artworkId) akan tersedia setelah modul Anggota 4 (T16) di-merge.',
+            icon: Icons.palette_outlined,
+          ),
+        );
+      case AppRoutes.checkoutQris:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const _PendingRouteScreen(
+            title: 'Checkout QRIS',
+            description:
+                'Layar pembayaran QRIS akan tersedia setelah modul Anggota 4 (T19) di-merge.',
+            icon: Icons.qr_code_2_rounded,
+          ),
+        );
+      case AppRoutes.myArtworks:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const _PendingRouteScreen(
+            title: 'Karyaku',
+            description:
+                'Pengelolaan daftar karya Anda akan tersedia setelah modul Anggota 3 (T15) di-merge.',
+            icon: Icons.collections_bookmark_outlined,
+          ),
+        );
+      case AppRoutes.licenseCertificate:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const _PendingRouteScreen(
+            title: 'Sertifikat Lisensi',
+            description:
+                'Kartu sertifikat lisensi offline akan tersedia setelah modul Anggota 5 (T24) di-merge.',
+            icon: Icons.verified_outlined,
+          ),
+        );
+      case AppRoutes.qrisSetup:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const _PendingRouteScreen(
+            title: 'Atur QRIS Kreator',
+            description:
+                'Halaman unggah QRIS akan tersedia setelah T04 di-merge.',
+            icon: Icons.qr_code_scanner_rounded,
+          ),
+        );
+      case AppRoutes.about:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const _PendingRouteScreen(
+            title: 'Tentang Rupaka',
+            description:
+                'Informasi tim pengembang akan tersedia setelah T05 di-merge.',
+            icon: Icons.info_outline_rounded,
+          ),
+        );
+      default:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const _PendingRouteScreen(
+            title: 'Halaman Tidak Ditemukan',
+            description: 'Rute yang diminta tidak tersedia di aplikasi Rupaka.',
+            icon: Icons.explore_off_outlined,
+          ),
+        );
+    }
+  }
+
+  /// Helper navigasi cepat bagi Anggota 2 (Explore) menuju detail karya Anggota 4.
+  static Future<void> openArtworkDetail(
+    BuildContext context,
+    String artworkId,
+  ) {
+    return Navigator.of(context).pushNamed(
+      AppRoutes.artworkDetail,
+      arguments: artworkId,
+    );
+  }
+}
+
+/// Gerbang awal aplikasi: cek sesi autentikasi & flag `rupaka_welcome_seen_v1`.
+/// - Sudah login -> [MainShellScreen]
+/// - Belum lihat Welcome -> [WelcomeScreen]
+/// - Sudah lihat Welcome & belum login -> [LoginScreen] / [RegisterScreen]
+class AppRootGate extends StatefulWidget {
+  const AppRootGate({
+    super.key,
+    this.skipWelcomeSplash = false,
+  });
+
+  final bool skipWelcomeSplash;
+
+  @override
+  State<AppRootGate> createState() => _AppRootGateState();
+}
+
+class _AppRootGateState extends State<AppRootGate> {
+  bool _preferRegister = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final colors = context.rupakaColors;
+
+    if (auth.isInitializing) {
+      return Scaffold(
+        backgroundColor: colors.background,
+        body: const Center(
+          child: RupakaBrandMark(iconSize: 44, wordmarkSize: 26),
+        ),
+      );
+    }
+
+    if (auth.isAuthenticated) {
+      return const MainShellScreen();
+    }
+
+    if (!auth.hasSeenWelcome) {
+      return WelcomeScreen(
+        skipSplash: widget.skipWelcomeSplash,
+        onStartPressed: () => setState(() => _preferRegister = true),
+        onLoginPressed: () => setState(() => _preferRegister = false),
+      );
+    }
+
+    if (_preferRegister) {
+      return RegisterScreen(
+        onNavigateToLogin: () => setState(() => _preferRegister = false),
+      );
+    }
+
+    return LoginScreen(
+      onNavigateToRegister: () => setState(() => _preferRegister = true),
+    );
+  }
+}
+
+class _PendingRouteScreen extends StatelessWidget {
+  const _PendingRouteScreen({
+    required this.title,
+    required this.description,
+    required this.icon,
+  });
+
+  final String title;
+  final String description;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: RupakaEmptyState(
+        icon: icon,
+        title: title,
+        description: description,
+      ),
+    );
+  }
+}

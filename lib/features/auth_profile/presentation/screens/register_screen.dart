@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/rupaka_button.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_form_field.dart';
 import '../widgets/oauth_button_row.dart';
@@ -264,18 +265,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       },
                     ),
                     const SizedBox(height: 22),
-                    ElevatedButton(
+                    RupakaButton(
+                      label: 'Buat Akun',
+                      isLoading: auth.isLoading,
                       onPressed: auth.isAnyBusy ? null : _submitRegister,
-                      child: auth.isLoading
-                          ? SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: colors.onPrimary,
-                              ),
-                            )
-                          : const Text('Buat Akun'),
                     ),
                     const SizedBox(height: 24),
                     OAuthButtonRow(
