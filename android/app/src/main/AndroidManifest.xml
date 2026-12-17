@@ -22,6 +22,12 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
+            <!-- Matikan deep linking bawaan Flutter Navigator agar callback OAuth
+                 ditangani penuh oleh supabase_flutter (app_links) tanpa mendorong rute 404. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

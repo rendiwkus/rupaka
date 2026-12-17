@@ -37,8 +37,32 @@ abstract final class AppRoutes {
 /// Router terpusat Rupaka dengan fallback placeholder ringan agar seluruh proyek
 /// selalu dapat dikompilasi meski layar modul Anggota 2–5 belum di-merge.
 abstract final class AppRouter {
+  static bool _isOAuthCallbackRoute(String? routeName) {
+    if (routeName == null || routeName.trim().isEmpty) return false;
+    final trimmed = routeName.trim();
+    if (trimmed.contains('login-callback')) return true;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return false;
+    return uri.queryParameters.containsKey('code') ||
+        uri.queryParameters.containsKey('access_token') ||
+        uri.queryParameters.containsKey('refresh_token') ||
+        uri.queryParameters.containsKey('error_description');
+  }
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
-    switch (settings.name) {
+    if (_isOAuthCallbackRoute(settings.name)) {
+      return MaterialPageRoute<void>(
+        settings: const RouteSettings(name: AppRoutes.root),
+        builder: (_) => const AppRootGate(skipWelcomeSplash: true),
+      );
+    }
+
+    final normalizedName = Uri.tryParse(settings.name ?? '')?.path;
+    final routeName = (normalizedName != null && normalizedName.isNotEmpty)
+        ? normalizedName
+        : settings.name;
+
+    switch (routeName) {
       case AppRoutes.root:
         return MaterialPageRoute<void>(
           settings: settings,

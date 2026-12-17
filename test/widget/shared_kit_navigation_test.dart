@@ -260,5 +260,44 @@ void main() {
       profileProvider.dispose();
       authProvider.dispose();
     });
+
+    testWidgets('OAuth deep link callback route does not show 404 screen',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({
+        AppConstants.prefWelcomeSeenKey: true,
+      });
+      final themeProvider = ThemeProvider(initialMode: ThemeMode.light);
+      final authProvider = AuthProvider(
+        repository: _SignedInAuthRepository(signedIn: true),
+      );
+      final profileProvider = ProfileProvider(
+        repository: _StubProfileRepository(),
+      );
+      await authProvider.initialize();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ThemeProvider>.value(value: themeProvider),
+            ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+            ChangeNotifierProvider<ProfileProvider>.value(
+              value: profileProvider,
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            onGenerateRoute: AppRouter.onGenerateRoute,
+            initialRoute: '/?code=pkce-google-callback-123',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Halaman Tidak Ditemukan'), findsNothing);
+      expect(find.byType(MainShellScreen), findsOneWidget);
+
+      profileProvider.dispose();
+      authProvider.dispose();
+    });
   });
 }
