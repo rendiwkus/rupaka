@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth_profile/presentation/screens/profile_screen.dart';
+import '../../features/explore/presentation/screens/explore_screen.dart';
+import '../../features/orders_collection/presentation/screens/activity_screen.dart';
 import '../theme/app_colors.dart';
 import '../widgets/rupaka_state_views.dart';
 
@@ -47,14 +49,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final colors = context.rupakaColors;
 
     final tabs = [
-      widget.exploreTab ??
-          const _ModuleTabPlaceholder(
-            title: 'Explore',
-            moduleOwner: 'Anggota 2 — Galeri Explore, Filter & GPS',
-            description:
-                'Katalog karya digital, pencarian, filter lisensi, dan mode offline akan tampil di tab ini.',
-            icon: Icons.explore_outlined,
-          ),
+      widget.exploreTab ?? const ExploreScreen(),
       widget.publishTab ??
           const _ModuleTabPlaceholder(
             title: 'Publish',
@@ -63,14 +58,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                 'Formulir unggah pratinjau, file asli (PNG/JPG/PDF/ZIP), lokasi GPS, dan Karyaku akan tampil di tab ini.',
             icon: Icons.add_box_outlined,
           ),
-      widget.activityTab ??
-          const _ModuleTabPlaceholder(
-            title: 'Aktivitas',
-            moduleOwner: 'Anggota 5 — Koleksi Saya & Pesanan Masuk',
-            description:
-                'Daftar koleksi berlisensi, sertifikat offline, verifikasi pesanan masuk, dan ulasan terverifikasi akan tampil di tab ini.',
-            icon: Icons.receipt_long_outlined,
-          ),
+      widget.activityTab ?? const ActivityScreen(),
       widget.profileTab ?? const ProfileScreen(),
     ];
 
