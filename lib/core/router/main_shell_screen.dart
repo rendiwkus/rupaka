@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/auth_profile/presentation/screens/profile_screen.dart';
 import '../../features/explore/presentation/screens/explore_screen.dart';
 import '../../features/orders_collection/presentation/screens/activity_screen.dart';
+import '../../features/publish/presentation/screens/publish_screen.dart';
 import '../theme/app_colors.dart';
-import '../widgets/rupaka_state_views.dart';
 
 /// Kerangka navigasi utama Rupaka dengan Bottom Navigation 4 tab:
 /// Explore (Anggota 2), Publish (Anggota 3), Aktivitas (Anggota 5), Profil (Anggota 1).
@@ -50,14 +50,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
 
     final tabs = [
       widget.exploreTab ?? const ExploreScreen(),
-      widget.publishTab ??
-          const _ModuleTabPlaceholder(
-            title: 'Publish',
-            moduleOwner: 'Anggota 3 — Publikasi Karya & Draf Lokal',
-            description:
-                'Formulir unggah pratinjau, file asli (PNG/JPG/PDF/ZIP), lokasi GPS, dan Karyaku akan tampil di tab ini.',
-            icon: Icons.add_box_outlined,
-          ),
+      widget.publishTab ?? const PublishScreen(),
       widget.activityTab ?? const ActivityScreen(),
       widget.profileTab ?? const ProfileScreen(),
     ];
@@ -100,32 +93,6 @@ class _MainShellScreenState extends State<MainShellScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ModuleTabPlaceholder extends StatelessWidget {
-  const _ModuleTabPlaceholder({
-    required this.title,
-    required this.moduleOwner,
-    required this.description,
-    required this.icon,
-  });
-
-  final String title;
-  final String moduleOwner;
-  final String description;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: RupakaEmptyState(
-        icon: icon,
-        title: moduleOwner,
-        description: description,
       ),
     );
   }

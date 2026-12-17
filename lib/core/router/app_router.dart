@@ -12,6 +12,7 @@ import '../../features/detail_checkout/presentation/screens/artwork_detail_scree
 import '../../features/detail_checkout/presentation/screens/checkout_qris_screen.dart';
 import '../../features/orders_collection/data/collection_repository.dart';
 import '../../features/orders_collection/presentation/screens/license_certificate_screen.dart';
+import '../../features/publish/presentation/screens/my_artworks_screen.dart';
 import '../../models/artwork_model.dart';
 import '../../models/order_model.dart';
 import '../theme/app_colors.dart';
@@ -125,12 +126,7 @@ abstract final class AppRouter {
       case AppRoutes.myArtworks:
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => const _PendingRouteScreen(
-            title: 'Karyaku',
-            description:
-                'Pengelolaan daftar karya Anda akan tersedia setelah modul Anggota 3 (T15) di-merge.',
-            icon: Icons.collections_bookmark_outlined,
-          ),
+          builder: (_) => const MyArtworksScreen(),
         );
       case AppRoutes.licenseCertificate:
         final args = settings.arguments;
