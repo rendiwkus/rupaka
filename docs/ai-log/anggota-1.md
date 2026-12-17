@@ -101,3 +101,6 @@
   - Verifikasi langsung: 5 tabel aktif dengan RLS, bucket privat `rupaka-media` terbentuk, 5 fungsi (`claim_free_artwork`, `approve_rupaka_order`, `reject_rupaka_order`, `generate_license_code`, `handle_new_user`) dan trigger `on_auth_user_created` aktif, serta uji `generate_license_code()` menghasilkan format `RPK-2026-XXXXXX`.
   - Hardening advisor: mencabut `EXECUTE` pada `handle_new_user()` dari `public`/`anon`/`authenticated` (warning anon `SECURITY DEFINER` turun ke 0) dan menambahkan indeks `idx_reviews_buyer`.
   - Membuat `env.json` lokal (terverifikasi masuk `.gitignore:51`, tidak pernah di-commit).
+- **Perbaikan Build Android (AGP 9 / Flutter 3.50):**
+  - Mengatasi error `:file_picker:checkDebugAarMetadata` (`compileSdk 34 < 36` terhadap `:flutter_plugin_android_lifecycle`) dengan menambahkan penyesuaian `compileSdk >= 36` menggunakan AGP Variant API (`LibraryAndroidComponentsExtension.finalizeDsl`) pada `android/build.gradle.kts`.
+  - Verifikasi: `flutter build apk --debug --dart-define-from-file=env.json` berhasil membangun `build\app\outputs\flutter-apk\app-debug.apk` (exit code 0).
