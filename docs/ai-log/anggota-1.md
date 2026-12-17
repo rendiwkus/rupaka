@@ -62,3 +62,30 @@
   - `flutter test` lulus **14/14** test (penolakan OAuth non-Google/Facebook, mapping error Bahasa Indonesia, persistensi `rupaka_welcome_seen_v1`, reduced motion, validasi form Login/Register, dan render Light/Dark Mode).
 - **Catatan / Koreksi Manual:**
   - Menyesuaikan rasio marquee `WelcomeScreen` secara responsif pada layar pendek (< 680dp) serta mengganti footer link `Row` → `Wrap` di `LoginScreen` & `RegisterScreen` agar bebas `RenderFlex overflow` pada perangkat 375–390px dan skala teks besar.
+
+---
+
+### [2026-12-17] — T03 (FR-03: Navigasi Utama 4 Tab & Shared UI & Motion Kit)
+- **Tujuan:** Membangun Shared UI & Motion Kit terpusat di `lib/core/widgets/`, `AppRouter` + `AppRootGate` (gerbang sesi & flag `rupaka_welcome_seen_v1`), `MainShellScreen` (Bottom Navigation 4 tab dengan placeholder modul ringan), serta menghubungkan `MultiProvider` di `lib/main.dart`.
+- **Dokumen Acuan:** `AGENTS.md`, `docs/SRS.md` (`FR-03`), `docs/SDD.md` (Bagian 6.1), `docs/UI_UX_FLOW.md` (Bagian 3 & 5), `docs/prompts/prompt-anggota-1-rendi.md`
+- **Prompt / Instruksi ke AI:** Mengerjakan `T03` di `lib/core/router/`, `lib/core/widgets/`, dan `lib/main.dart`, lalu melakukan audit anti-slop terhadap `AGENTS.md` dan `docs/UI_UX_FLOW.md`.
+- **File yang Dibuat / Diubah:**
+  - `lib/core/widgets/rupaka_shimmer.dart` (`RupakaShimmer`, `RupakaShimmerBox`, `ExploreGridSkeleton`, `DetailSkeleton`, `OrderListSkeleton`)
+  - `lib/core/widgets/rupaka_button.dart` (`RupakaButton` `minHeight: 48`, built-in inline loading spinner, scale `0.97`, `HapticFeedback.lightImpact()`)
+  - `lib/core/widgets/rupaka_overlays.dart` (`showRupakaSheet`, `showRupakaDialog`, `showRupakaSnackBar`, `showRupakaImageLightbox` dengan `InteractiveViewer` + dukungan watermark)
+  - `lib/core/widgets/watermark_overlay.dart` (`WatermarkOverlay` diagonal `"RUPAKA • PREVIEW"`)
+  - `lib/core/widgets/license_badge.dart` (`LicenseBadge` & `LicenseBadge.fromCode`)
+  - `lib/core/widgets/offline_banner.dart` (`OfflineBanner` collapsible `AnimatedSize` + `AnimatedOpacity`)
+  - `lib/core/widgets/rupaka_state_views.dart` (`RupakaEmptyState`, `RupakaErrorView`)
+  - `lib/core/router/app_router.dart` (`AppRoutes`, `AppRouter`, `AppRootGate`)
+  - `lib/core/router/main_shell_screen.dart` (Bottom Navigation 4 tab: Explore, Publish, Aktivitas, Profil)
+  - `lib/main.dart` (`MultiProvider` untuk `ThemeProvider` & `AuthProvider` + `AppTheme.light()` / `AppTheme.dark()`)
+  - Penyelarasan tombol CTA di `welcome_screen.dart`, `login_screen.dart`, `register_screen.dart` agar memakai `RupakaButton`
+  - `test/widget/shared_kit_navigation_test.dart`, `test/widget_test.dart`
+- **Verifikasi:**
+  - Audit otomatis regex pada seluruh `lib/**/*.dart`: 0 warna hex hardcode di luar `lib/core/theme/app_colors.dart`, 0 pemanggilan `Supabase.instance.client` di luar `lib/core/config/supabase_config.dart`.
+  - `flutter analyze` menghasilkan **No issues found!** (0 error, 0 warning, 0 info).
+  - `flutter test` lulus **17/17** test (unit fondasi + flow auth + Shared UI Kit + `AppRootGate` + navigasi 4 tab + toggle tema).
+- **Catatan / Koreksi Manual:**
+  - `AppRootGate` mengelola peralihan Welcome → Login/Register di dalam root widget sehingga transisi otomatis menuju `MainShellScreen` saat callback OAuth/login berhasil selalu reaktif tanpa tertimpa route stack.
+  - Membungkus `SwitchListTile` di tab Profil placeholder dengan `Material` agar efek ripple ink tidak tertutup `DecoratedBox` (aturan Flutter 3.50).
