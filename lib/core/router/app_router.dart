@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../features/auth_profile/presentation/providers/auth_provider.dart';
 import '../../features/auth_profile/presentation/screens/login_screen.dart';
+import '../../features/auth_profile/presentation/screens/qris_setup_screen.dart';
 import '../../features/auth_profile/presentation/screens/register_screen.dart';
 import '../../features/auth_profile/presentation/screens/welcome_screen.dart';
 import '../../features/auth_profile/presentation/widgets/rupaka_brand_mark.dart';
@@ -111,12 +112,7 @@ abstract final class AppRouter {
       case AppRoutes.qrisSetup:
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => const _PendingRouteScreen(
-            title: 'Atur QRIS Kreator',
-            description:
-                'Halaman unggah QRIS akan tersedia setelah T04 di-merge.',
-            icon: Icons.qr_code_scanner_rounded,
-          ),
+          builder: (_) => const QrisSetupScreen(),
         );
       case AppRoutes.about:
         return MaterialPageRoute<void>(

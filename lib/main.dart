@@ -8,6 +8,7 @@ import 'core/services/local_notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'features/auth_profile/presentation/providers/auth_provider.dart';
+import 'features/auth_profile/presentation/providers/profile_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,11 +36,13 @@ class RupakaApp extends StatelessWidget {
     super.key,
     this.themeProvider,
     this.authProvider,
+    this.profileProvider,
     this.skipWelcomeSplash = false,
   });
 
   final ThemeProvider? themeProvider;
   final AuthProvider? authProvider;
+  final ProfileProvider? profileProvider;
   final bool skipWelcomeSplash;
 
   @override
@@ -57,6 +60,12 @@ class RupakaApp extends StatelessWidget {
         else
           ChangeNotifierProvider<AuthProvider>(
             create: (_) => AuthProvider()..initialize(),
+          ),
+        if (profileProvider != null)
+          ChangeNotifierProvider<ProfileProvider>.value(value: profileProvider!)
+        else
+          ChangeNotifierProvider<ProfileProvider>(
+            create: (_) => ProfileProvider(),
           ),
       ],
       child: Consumer<ThemeProvider>(
