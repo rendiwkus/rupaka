@@ -1,12 +1,14 @@
 # Panduan Prompt Vibe Coding — Anggota 1 (Ketua)
 
 - **Nama:** Rendi Wija Kusuma (`2415051045`)
+- **Branch Tetap:** `anggota-1-rendi`
 - **Peran:** Ketua — Fondasi, Auth (Welcome + Email + Google/Facebook OAuth), Navigasi + Shared UI & Motion Kit, Profil QRIS + Toggle Tema, About Tim & Rilis APK
 - **Folder Kepemilikan:** `lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml`
-- **Task:** `T01` – `T05` (`FR-01` – `FR-05`)
+- **Status:** `T01`, `T02`, `T03` **SELESAI & SUDAH DI-MERGE KE `main`** — Lanjutkan **`T04` & `T05`**!
 - **Log AI:** `docs/ai-log/anggota-1.md`
 
-> **Prioritas Hari 1:** Segera selesaikan dan merge **`T01`**, **`T02`**, dan **`T03`** ke `main` terlebih dahulu agar Anggota 2–5 langsung bisa `git pull origin main` dan mulai mengerjakan modul mereka secara paralel tanpa konflik.
+> **Jalankan 1x sebelum mulai T04/T05:** `git fetch origin && git checkout anggota-1-rendi && git pull origin main`
+> **Protokol AI:** Wajib baca file aktual di `lib/core/` dan `lib/models/` terlebih dahulu sebelum menulis kode, lalu jalankan `flutter analyze` & `flutter test`.
 
 ---
 
@@ -83,7 +85,7 @@ Jalankan `flutter analyze` hingga 0 error/warning dan buatkan ringkasan untuk do
 ---
 
 ## Prompt T04 — Profil Pengguna, Unggah QRIS & Toggle Light/Dark Mode
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T04-profile-qris-theme-toggle`
+**Pastikan di branch kamu:** `git checkout anggota-1-rendi && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md, docs/SRS.md (FR-04), docs/SDD.md, dan docs/UI_UX_FLOW.md.
@@ -106,7 +108,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-1.md.
 ---
 
 ## Prompt T05 — Halaman About Tim & Verifikasi Build Release APK
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T05-about-release-apk`
+**Pastikan di branch kamu:** `git checkout anggota-1-rendi && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md, docs/SRS.md (FR-05), dan docs/UI_UX_FLOW.md.

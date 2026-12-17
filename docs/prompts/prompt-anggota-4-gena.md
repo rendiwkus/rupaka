@@ -1,17 +1,24 @@
 # Panduan Prompt Vibe Coding — Anggota 4
 
 - **Nama:** Gena Anggarani (`2415051038`)
+- **Branch Tetap:** `anggota-4-gena`
 - **Peran:** Detail Karya Watermark Diagonal, Ringkasan Lisensi, Klaim Gratis + Traktir QRIS, Checkout QRIS & Notifikasi Lokal
 - **Folder Kepemilikan:** `lib/features/detail_checkout/`
 - **Task:** `T16` – `T20` (`FR-16` – `FR-20`)
 - **Log AI:** `docs/ai-log/anggota-4.md`
 
-> **Prasyarat Sebelum Mulai:** Pastikan Ketua (Rendi) sudah merge **`T01`** dan **`T03`** ke `main`, lalu jalankan `git pull origin main` dan pastikan file `env.json` sudah ada di root project lokalmu.
+> **Langkah Pertama Sebelum Mulai (Wajib):**
+> ```bash
+> git fetch origin
+> git checkout anggota-4-gena
+> git pull origin main
+> ```
+> Fondasi `T01`–`T03` sudah ada di `main`! **Instruksi Wajib ke AI:** Selalu baca dulu file aktual di `lib/models/`, `lib/core/theme/app_colors.dart` (`context.rupakaColors`), `lib/core/services/media_picker_service.dart`, `lib/core/services/local_notification_service.dart`, `lib/core/widgets/`, dan `lib/core/router/app_router.dart` sebelum menulis kode agar 100% cocok dengan kontrak proyek.
 
 ---
 
 ## Prompt T16 — Detail Karya & Watermark Diagonal + Lightbox Zoom
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T16-artwork-detail-watermark`
+**Pastikan di branch kamu:** `git checkout anggota-4-gena && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md (Bagian 4.4), docs/SRS.md (FR-16), docs/SDD.md, dan docs/UI_UX_FLOW.md (Bagian 4 & 5).
@@ -36,7 +43,7 @@ Jalankan `flutter analyze` hingga 0 error/warning dan buatkan ringkasan untuk do
 ---
 
 ## Prompt T17 — Ringkasan Hak Lisensi & Daftar Verified Review
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T17-license-summary-card`
+**Pastikan di branch kamu:** `git checkout anggota-4-gena && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md (Bagian 4.1), docs/SRS.md (FR-17), dan docs/UI_UX_FLOW.md.
@@ -53,7 +60,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-4.md.
 ---
 
 ## Prompt T18 — Alur Klaim Gratis (RPC) + Traktir QRIS + Rekomendasi Karya Berbayar
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T18-free-claim-traktir-qris`
+**Pastikan di branch kamu:** `git checkout anggota-4-gena && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md (Bagian 4.3), docs/SRS.md (FR-18), docs/SDD.md (RPC claim_free_artwork), dan docs/UI_UX_FLOW.md.
@@ -77,7 +84,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-4.md.
 ---
 
 ## Prompt T19 — Layar Checkout QRIS & Unggah Bukti Transfer
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T19-checkout-qris-proof`
+**Pastikan di branch kamu:** `git checkout anggota-4-gena && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md (Bagian 4.4), docs/SRS.md (FR-19 & Edge Cases), docs/SDD.md, dan docs/UI_UX_FLOW.md.
@@ -98,7 +105,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-4.md.
 ---
 
 ## Prompt T20 — Integrasi Notifikasi Lokal Pengingat Transaksi
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T20-local-notifications`
+**Pastikan di branch kamu:** `git checkout anggota-4-gena && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-20 & Matriks Izin Android 13+), dan docs/SDD.md.

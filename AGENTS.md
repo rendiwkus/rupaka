@@ -14,13 +14,18 @@ Dokumen ini adalah kontrak kerja wajib bagi seluruh anggota tim (5 orang) dan AI
 
 Setiap anggota **hanya** mengedit folder miliknya sendiri kecuali ada kesepakatan PR bersama:
 
-| Anggota | Nama Lengkap | NIM | Modul & Tanggung Jawab | Folder Kepemilikan | Task |
+| Anggota | Nama Lengkap | NIM | Branch Tetap | Folder Kepemilikan | Task |
 |---|---|---|---|---|---|
-| **Anggota 1 (Ketua)** | **Rendi Wija Kusuma** | `2415051045` | Fondasi, Auth, Navigasi, Profil QRIS, Theme Light/Dark, About Tim & Rilis APK | `lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml` | `T01`–`T05` |
-| **Anggota 2** | **I Kadek Brilianta Prawira Arta** | `2415052013` | Galeri Explore, Pencarian, Filter Kategori/Lisensi, GPS Kreator Terdekat & Cache Offline | `lib/features/explore/` | `T06`–`T10` |
-| **Anggota 3** | **Ni Komang Tri Lindyasari** | `2415051017` | Form Publish, Upload Pratinjau (`image_picker`) & File Asli (`file_picker`), GPS, Draf Lokal & Karyaku | `lib/features/publish/` | `T11`–`T15` |
-| **Anggota 4** | **Gena Anggarani** | `2415051038` | Detail Karya Watermark Diagonal, Ringkasan Lisensi, Klaim Gratis + Traktir QRIS, Checkout QRIS & Notifikasi Lokal | `lib/features/detail_checkout/` | `T16`–`T20` |
-| **Anggota 5** | **I Ketut Alit Junaedi Wardana** | `2415051050` | Pesanan Masuk (Verifikasi RPC + Auto `sold_out`), Koleksi Saya (RLS + Signed URL), Sertifikat Offline & Verified Review | `lib/features/orders_collection/` | `T21`–`T25` |
+| **Anggota 1 (Ketua)** | **Rendi Wija Kusuma** | `2415051045` | `anggota-1-rendi` | `lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml` | `T01`–`T05` |
+| **Anggota 2** | **I Kadek Brilianta Prawira Arta** | `2415052013` | `anggota-2-brilianta` | `lib/features/explore/` | `T06`–`T10` |
+| **Anggota 3** | **Ni Komang Tri Lindyasari** | `2415051017` | `anggota-3-tri` | `lib/features/publish/` | `T11`–`T15` |
+| **Anggota 4** | **Gena Anggarani** | `2415051038` | `anggota-4-gena` | `lib/features/detail_checkout/` | `T16`–`T20` |
+| **Anggota 5** | **I Ketut Alit Junaedi Wardana** | `2415051050` | `anggota-5-alit` | `lib/features/orders_collection/` | `T21`–`T25` |
+
+> **Protokol Wajib AI Agent Sebelum Menulis 1 Baris Kode:**
+> 1. Verifikasi branch aktif (`git branch --show-current`) — wajib berada di branch anggota sendiri (bukan `main`).
+> 2. **Baca langsung file aktual yang sudah ada** di `lib/models/`, `lib/core/theme/app_colors.dart`, `lib/core/services/`, `lib/core/widgets/`, dan `lib/core/router/app_router.dart` sebelum membuat kode baru agar **tidak mengarang nama class, field, atau method**.
+> 3. **Dilarang mengedit file di luar folder kepemilikan anggota** (kecuali `docs/ai-log/anggota-<n>.md` dan file test baru di `test/`). Jika butuh pendaftaran route/tab di `MainShellScreen` atau `AppRouter`, catat di akhir jawaban agar Ketua (Rendi) mengintegrasikannya dengan rapi saat merge.
 
 ## 3. Aturan Arsitektur Wajib (Non-Negotiable)
 - **Pola Berlapis Seragam:** `Screen → Provider (ChangeNotifier) → Repository`.
@@ -47,7 +52,7 @@ Setiap anggota **hanya** mengedit folder miliknya sendiri kecuali ada kesepakata
 
 ## 6. Definisi Selesai (Definition of Done) Per Task
 1. Kode berada di folder modul yang tepat dan mengikuti `Screen → Provider → Repository`.
-2. Mendukung Light Mode & Dark Mode tanpa warna hardcode.
-3. `flutter analyze` menghasilkan **0 error** dan **0 warning** baru.
+2. Mendukung Light Mode & Dark Mode tanpa warna hardcode (memakai `context.rupakaColors` / `Theme.of(context)`) serta memakai Shared UI & Motion Kit di `lib/core/widgets/`.
+3. `flutter analyze` menghasilkan **0 error** dan **0 warning** baru, dan `flutter test` lulus.
 4. Minimal 1 unit/widget test atau verifikasi manual tercatat di `docs/ai-log/anggota-<n>.md`.
-5. Dikerjakan di branch `feat/T<nomor>-<deskripsi-singkat>` dan di-merge ke `main` lewat Pull Request.
+5. Dikerjakan di branch tetap anggota masing-masing (`anggota-1-rendi` s.d. `anggota-5-alit`) dan di-merge ke `main` lewat Pull Request.

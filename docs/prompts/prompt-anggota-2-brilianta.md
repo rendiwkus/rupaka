@@ -1,17 +1,24 @@
 # Panduan Prompt Vibe Coding — Anggota 2
 
-- **Nama:** I Kadek Brilianta Prawira Arta (`2415052013`)
+- **Nama:** Kadek Brilianta Prawira Arta (`2415052013`)
+- **Branch Tetap:** `anggota-2-brilianta`
 - **Peran:** Galeri Explore, Pencarian, Filter Kategori/Lisensi, GPS Kreator Terdekat & Cache Offline
 - **Folder Kepemilikan:** `lib/features/explore/`
 - **Task:** `T06` – `T10` (`FR-06` – `FR-10`)
 - **Log AI:** `docs/ai-log/anggota-2.md`
 
-> **Prasyarat Sebelum Mulai:** Pastikan Ketua (Rendi) sudah merge **`T01`** dan **`T03`** ke `main`, lalu jalankan `git pull origin main` dan pastikan file `env.json` sudah ada di root project lokalmu.
+> **Langkah Pertama Sebelum Mulai (Wajib):**
+> ```bash
+> git fetch origin
+> git checkout anggota-2-brilianta
+> git pull origin main
+> ```
+> Fondasi `T01`–`T03` sudah ada di `main`! **Instruksi Wajib ke AI:** Selalu baca dulu file aktual di `lib/models/`, `lib/core/theme/app_colors.dart` (`context.rupakaColors`), `lib/core/services/location_service.dart`, `lib/core/widgets/`, dan `lib/core/router/app_router.dart` sebelum menulis kode agar 100% cocok dengan kontrak proyek.
 
 ---
 
 ## Prompt T06 — Explore Repository & Provider
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T06-explore-repository-provider`
+**Pastikan di branch kamu:** `git checkout anggota-2-brilianta && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md, docs/SRS.md (FR-06), docs/SDD.md, dan docs/TASKS.md.
@@ -33,7 +40,7 @@ Jalankan `flutter analyze` hingga 0 error/warning, lalu buatkan ringkasan untuk 
 ---
 
 ## Prompt T07 — UI Grid Galeri Explore & ArtworkCard
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T07-explore-grid-ui`
+**Pastikan di branch kamu:** `git checkout anggota-2-brilianta && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-07), dan docs/UI_UX_FLOW.md (Bagian 2, 4, 5, 6).
@@ -56,7 +63,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-2.md.
 ---
 
 ## Prompt T08 — Pencarian Real-Time & Filter Kategori/Lisensi
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T08-explore-search-filter`
+**Pastikan di branch kamu:** `git checkout anggota-2-brilianta && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-08), dan docs/UI_UX_FLOW.md.
@@ -75,7 +82,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-2.md.
 ---
 
 ## Prompt T09 — Filter "Kreator Terdekat" via GPS (Haversine)
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T09-explore-nearby-gps`
+**Pastikan di branch kamu:** `git checkout anggota-2-brilianta && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-09 & Edge Cases), dan docs/SDD.md (Bagian 8 — Rumus Haversine).
@@ -93,7 +100,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-2.md.
 ---
 
 ## Prompt T10 — Cache Offline Galeri Explore (`shared_preferences`)
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T10-explore-offline-cache`
+**Pastikan di branch kamu:** `git checkout anggota-2-brilianta && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-10 & NFR-04), dan docs/SDD.md (Bagian 7 — Skema Penyimpanan Lokal).

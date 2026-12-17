@@ -1,17 +1,24 @@
 # Panduan Prompt Vibe Coding — Anggota 3
 
 - **Nama:** Ni Komang Tri Lindyasari (`2415051017`)
+- **Branch Tetap:** `anggota-3-tri`
 - **Peran:** Form Publish, Upload Pratinjau (`image_picker`) & File Asli (`file_picker` PNG/JPG/PDF/ZIP), GPS, Draf Lokal & Karyaku
 - **Folder Kepemilikan:** `lib/features/publish/`
 - **Task:** `T11` – `T15` (`FR-11` – `FR-15`)
 - **Log AI:** `docs/ai-log/anggota-3.md`
 
-> **Prasyarat Sebelum Mulai:** Pastikan Ketua (Rendi) sudah merge **`T01`** dan **`T03`** ke `main`, lalu jalankan `git pull origin main` dan pastikan file `env.json` sudah ada di root project lokalmu.
+> **Langkah Pertama Sebelum Mulai (Wajib):**
+> ```bash
+> git fetch origin
+> git checkout anggota-3-tri
+> git pull origin main
+> ```
+> Fondasi `T01`–`T03` sudah ada di `main`! **Instruksi Wajib ke AI:** Selalu baca dulu file aktual di `lib/models/`, `lib/core/theme/app_colors.dart` (`context.rupakaColors`), `lib/core/services/media_picker_service.dart`, `lib/core/services/location_service.dart`, `lib/core/widgets/`, dan `lib/core/router/app_router.dart` sebelum menulis kode agar 100% cocok dengan kontrak proyek.
 
 ---
 
 ## Prompt T11 — Publish Repository & Provider (Upload Media + 2 Tabel)
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T11-publish-repository-upload`
+**Pastikan di branch kamu:** `git checkout anggota-3-tri && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md, docs/SRS.md (FR-11 & NFR-08), docs/SDD.md (Bagian 3 & 4), dan docs/TASKS.md.
@@ -35,7 +42,7 @@ Jalankan `flutter analyze` hingga 0 error/warning dan buatkan ringkasan untuk do
 ---
 
 ## Prompt T12 — Form Publish, Picker Pratinjau/File Asli & 3 Lisensi
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T12-publish-form-license`
+**Pastikan di branch kamu:** `git checkout anggota-3-tri && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md (Bagian 4), docs/SRS.md (FR-12), dan docs/UI_UX_FLOW.md (Bagian 4 & 5).
@@ -59,7 +66,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-3.md.
 ---
 
 ## Prompt T13 — Deteksi Lokasi GPS Saat Publish
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T13-publish-gps-location`
+**Pastikan di branch kamu:** `git checkout anggota-3-tri && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-13), dan docs/SDD.md.
@@ -77,7 +84,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-3.md.
 ---
 
 ## Prompt T14 — Auto-Save & Pemulihan Draf Lokal (`shared_preferences`)
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T14-publish-local-draft`
+**Pastikan di branch kamu:** `git checkout anggota-3-tri && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-14), dan docs/SDD.md (Bagian 7 — key 'rupaka_publish_draft_v1').
@@ -94,7 +101,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-3.md.
 ---
 
 ## Prompt T15 — Halaman "Karyaku" (Kelola & Arsipkan Karya)
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T15-my-artworks-management`
+**Pastikan di branch kamu:** `git checkout anggota-3-tri && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-15), dan docs/UI_UX_FLOW.md.

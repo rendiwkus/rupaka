@@ -10,13 +10,13 @@
 
 > **Aturan emas agar tidak bentrok (konflik kode):** Setiap anggota **hanya mengedit folder miliknya sendiri** sesuai tabel di bawah ini.
 
-| Anggota | Nama Lengkap | NIM | Modul Tanggung Jawab | Folder Kepemilikan | Task |
+| Anggota | Nama Lengkap | NIM | Branch GitHub | Folder Kepemilikan | Task |
 |---|---|---|---|---|---|
-| **Anggota 1 (Ketua)** | **Rendi Wija Kusuma** | `2415051045` | Fondasi, Auth, Navigasi, Profil QRIS, Theme Light/Dark, About Tim & Rilis APK | `lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml` | `T01`–`T05` |
-| **Anggota 2** | **Kadek Brilianta Prawira Arta** | `2415052013` | Galeri Explore, Pencarian, Filter Kategori/Lisensi, GPS Terdekat & Cache Offline | `lib/features/explore/` | `T06`–`T10` |
-| **Anggota 3** | **Ni Komang Tri Lindyasari** | `2415051017` | Form Publish, Upload Pratinjau & File Asli (`PNG/JPG/PDF/ZIP`), GPS, Draf Lokal & Karyaku | `lib/features/publish/` | `T11`–`T15` |
-| **Anggota 4** | **Gena Anggarani** | `2415051038` | Detail Karya Watermark, Ringkasan Lisensi, Klaim Gratis + Traktir QRIS, Checkout QRIS & Notifikasi Lokal | `lib/features/detail_checkout/` | `T16`–`T20` |
-| **Anggota 5** | **I Ketut Alit Junaedi Wardana** | `2415051050` | Pesanan Masuk (Verifikasi + Auto `sold_out`), Koleksi Saya (RLS), Sertifikat Offline & Verified Review | `lib/features/orders_collection/` | `T21`–`T25` |
+| **Anggota 1 (Ketua)** | **Rendi Wija Kusuma** | `2415051045` | `anggota-1-rendi` | `lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml` | `T01`–`T05` |
+| **Anggota 2** | **Kadek Brilianta Prawira Arta** | `2415052013` | `anggota-2-brilianta` | `lib/features/explore/` | `T06`–`T10` |
+| **Anggota 3** | **Ni Komang Tri Lindyasari** | `2415051017` | `anggota-3-tri` | `lib/features/publish/` | `T11`–`T15` |
+| **Anggota 4** | **Gena Anggarani** | `2415051038` | `anggota-4-gena` | `lib/features/detail_checkout/` | `T16`–`T20` |
+| **Anggota 5** | **I Ketut Alit Junaedi Wardana** | `2415051050` | `anggota-5-alit` | `lib/features/orders_collection/` | `T21`–`T25` |
 
 ---
 
@@ -98,16 +98,17 @@ git pull origin main
 **Tips Auto-Notifikasi Update di IDE:**
 Buka **Settings** (`Ctrl+,`) → cari `git.autofetch` → ubah ke **`all`**. Nanti jika ada teman yang baru push ke GitHub, pojok kiri bawah IDE akan memunculkan tanda panah bawah (misal `↓ 2`) supaya kamu tahu ada update baru.
 
-#### 2. Buat Branch Baru Sesuai ID Task di `docs/TASKS.md`
-Contoh untuk Anggota 2 yang mau mengerjakan `T07`:
+#### 2. Pindah ke Branch Milikmu Sendiri (1 Branch Tetap per Anggota)
+Seluruh 5 branch anggota sudah disiapkan di GitHub. Cukup pindah ke branch kamu sendiri (contoh untuk Anggota 2):
 ```bash
-git checkout -b feat/T07-explore-grid
+git fetch origin
+git checkout anggota-2-brilianta
+git pull origin main
 ```
-Cek apakah kamu sudah berada di branch baru (bukan `main`):
+Cek apakah tanda bintang `*` sudah ada di depan branch kamu (bukan `main`):
 ```bash
 git branch
 ```
-*(Tanda bintang `*` harus ada di depan `feat/T07-explore-grid`.)*
 
 #### 3. Kerjakan Kode (Atau Vibe Coding dengan AI Agent)
 - Edit hanya file di folder kepemilikan kamu.
@@ -130,19 +131,18 @@ Lalu simpan dan kirim ke GitHub:
 ```bash
 git add .
 git commit -m "feat(explore): implementasi grid galeri karya (T07)"
-git push -u origin feat/T07-explore-grid
+git push -u origin anggota-2-brilianta
 ```
 
 #### 6. Buat Pull Request (PR) di Web GitHub
 1. Buka `https://github.com/rendiwkus/rupaka` di browser.
-2. Biasanya muncul kotak kuning/hijau di atas bertuliskan **"Compare & pull request"** → klik tombol tersebut.
-3. Pastikan arah merge di bagian atas adalah: **`base: main` ← `compare: feat/T07-explore-grid`**.
+2. Klik tombol **"Compare & pull request"** (atau tab **Pull requests → New pull request**).
+3. Pastikan arah merge di bagian atas adalah: **`base: main` ← `compare: anggota-2-brilianta`** (sesuai branch kamu).
 4. Isi judul & checklist PR singkat → klik **Create pull request**.
 5. Tunggu sekitar 1–2 menit sampai cek otomatis **Analyze & Test** berwarna **hijau (✓)**.
-6. Setelah dicek/disetujui tim, klik **Merge pull request** → **Confirm merge**.
-7. Kembali ke VS Code / terminal lokal, pindah balik ke `main` dan tarik hasil merge:
+6. Setelah dicek/disetujui Ketua, klik **Merge pull request** → **Confirm merge** *(biarkan branch kamu tetap ada untuk task berikutnya)*.
+7. Kembali ke VS Code / terminal lokal, tarik hasil merge ke branch kamu:
    ```bash
-   git checkout main
    git pull origin main
    ```
 

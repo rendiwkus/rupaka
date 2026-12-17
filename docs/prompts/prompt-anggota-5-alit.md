@@ -1,17 +1,24 @@
 # Panduan Prompt Vibe Coding — Anggota 5
 
 - **Nama:** I Ketut Alit Junaedi Wardana (`2415051050`)
+- **Branch Tetap:** `anggota-5-alit`
 - **Peran:** Pesanan Masuk (Verifikasi RPC + Auto `sold_out`), Koleksi Saya (RLS + Signed URL), Sertifikat Lisensi Offline & Verified Review
 - **Folder Kepemilikan:** `lib/features/orders_collection/`
 - **Task:** `T21` – `T25` (`FR-21` – `FR-25`)
 - **Log AI:** `docs/ai-log/anggota-5.md`
 
-> **Prasyarat Sebelum Mulai:** Pastikan Ketua (Rendi) sudah merge **`T01`** dan **`T03`** ke `main`, lalu jalankan `git pull origin main` dan pastikan file `env.json` sudah ada di root project lokalmu.
+> **Langkah Pertama Sebelum Mulai (Wajib):**
+> ```bash
+> git fetch origin
+> git checkout anggota-5-alit
+> git pull origin main
+> ```
+> Fondasi `T01`–`T03` sudah ada di `main`! **Instruksi Wajib ke AI:** Selalu baca dulu file aktual di `lib/models/`, `lib/core/theme/app_colors.dart` (`context.rupakaColors`), `lib/core/widgets/`, dan `lib/core/router/app_router.dart` sebelum menulis kode agar 100% cocok dengan kontrak proyek.
 
 ---
 
 ## Prompt T21 — Daftar Pesanan Masuk Kreator & Pratinjau Bukti Transfer
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T21-incoming-orders-list`
+**Pastikan di branch kamu:** `git checkout anggota-5-alit && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md, docs/SRS.md (FR-21), docs/SDD.md, dan docs/UI_UX_FLOW.md.
@@ -33,7 +40,7 @@ Jalankan `flutter analyze` hingga 0 error/warning dan buatkan ringkasan untuk do
 ---
 
 ## Prompt T22 — Verifikasi Pesanan via RPC Atomik (Approve + Auto `sold_out` / Reject)
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T22-order-verification-rpc`
+**Pastikan di branch kamu:** `git checkout anggota-5-alit && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md (Bagian 4.5), docs/SRS.md (FR-22 & Edge Cases), dan docs/SDD.md (RPC approve_rupaka_order & reject_rupaka_order).
@@ -54,7 +61,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-5.md.
 ---
 
 ## Prompt T23 — Halaman "Koleksi Saya" & Unduh File Asli Terproteksi RLS
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T23-my-collection-rls-download`
+**Pastikan di branch kamu:** `git checkout anggota-5-alit && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md, docs/SRS.md (FR-23 & NFR-01), docs/SDD.md (Bagian 3.2 & 4), dan docs/UI_UX_FLOW.md.
@@ -74,7 +81,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-5.md.
 ---
 
 ## Prompt T24 — Kartu Sertifikat Lisensi Offline (`shared_preferences`)
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T24-offline-license-certificate`
+**Pastikan di branch kamu:** `git checkout anggota-5-alit && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-24 & NFR-04), docs/SDD.md (Bagian 7 — key 'rupaka_offline_certs_v1'), dan docs/UI_UX_FLOW.md (Layar #12).
@@ -94,7 +101,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-5.md.
 ---
 
 ## Prompt T25 — Fitur Verified Review (UI + RLS)
-**Jalankan dulu di terminal:** `git checkout main && git pull origin main && git checkout -b feat/T25-verified-review`
+**Pastikan di branch kamu:** `git checkout anggota-5-alit && git pull origin main`
 
 ```text
 Baca AGENTS.md, docs/PRD.md (Bagian 4.6), docs/SRS.md (FR-25), docs/SDD.md (Tabel reviews & RLS), dan docs/UI_UX_FLOW.md.
