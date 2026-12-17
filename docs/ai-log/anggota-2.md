@@ -50,3 +50,21 @@
   - `docs/ai-log/anggota-2.md` (diubah — catatan sesi T07)
 - **Verifikasi:** ...
 - **Catatan / Koreksi Manual:** ...
+
+
+---
+
+### [2026-12-17] — T08
+- **Tujuan:** Mengimplementasikan pencarian judul/deskripsi karya dengan debounce 350ms serta kombinasi filter kategori (Semua + 5 kategori), harga (`Semua Harga` / `Gratis` / `Berbayar`), dan jenis lisensi (`Semua Lisensi` / `Personal` / `Komersial` / `Eksklusif`) lengkap dengan tombol `Reset Filter` saat hasil kosong.
+- **Dokumen Acuan:** `AGENTS.md`, `docs/prompts/prompt-anggota-2-brilianta.md`, `docs/SRS.md` (`FR-08`), `docs/UI_UX_FLOW.md`, `docs/TASKS.md`
+- **Prompt / Instruksi ke AI:**
+  > Baca AGENTS.md, docs/prompts/prompt-anggota-2-brilianta.md, docs/SRS.md, docs/UI_UX_FLOW.md, dan docs/TASKS.md. Kerjakan HANYA task T08 (Anggota 2) di folder lib/features/explore/. Implementasikan pencarian judul karya dengan debounce serta kombinasi filter kategori, harga (Semua / Gratis / Berbayar), dan jenis lisensi, sediakan tombol reset filter saat kosong, pastikan rapi di Light/Dark Mode, dan append log ke docs/ai-log/anggota-2.md.
+- **File yang Dibuat / Diubah:**
+  - `lib/features/explore/presentation/providers/explore_provider.dart` (diubah — tambah `ExplorePriceFilter`, state `searchQuery`/`selectedCategory`/`selectedLicense`/`selectedPriceFilter`, debounce 350ms, `_applyFilters()`, `resetFilters()`)
+  - `lib/features/explore/presentation/widgets/filter_bar.dart` (baru — search bar + clear button, chip kategori, chip harga, dan chip lisensi adaptif Light/Dark Mode)
+  - `lib/features/explore/presentation/screens/explore_screen.dart` (diubah — integrasi `FilterBar` dan `RupakaEmptyState` dengan tombol `Reset Filter` saat filter aktif kosong)
+  - `test/unit/explore_provider_test.dart` (diubah — tambah unit test debounce & kombinasi filter/reset)
+  - `test/widget/explore_screen_test.dart` (diubah — tambah widget test pencarian debounce + tombol `Reset Filter`)
+  - `docs/ai-log/anggota-2.md` (diubah — catatan sesi T08)
+- **Verifikasi:** ...
+- **Catatan / Koreksi Manual:** ...

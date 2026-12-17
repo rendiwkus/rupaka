@@ -9,6 +9,7 @@ import '../../../../core/widgets/rupaka_shimmer.dart';
 import '../../../../core/widgets/rupaka_state_views.dart';
 import '../providers/explore_provider.dart';
 import '../widgets/artwork_card.dart';
+import '../widgets/filter_bar.dart';
 
 /// Layar utama Galeri Explore (`Screen -> ExploreProvider -> ExploreRepository`).
 class ExploreScreen extends StatelessWidget {
@@ -100,6 +101,18 @@ class _ExploreViewState extends State<_ExploreView> {
             isOffline: false,
             onRetry: () => provider.loadArtworks(refresh: true),
           ),
+          FilterBar(
+            searchQuery: provider.searchQuery,
+            selectedCategory: provider.selectedCategory,
+            selectedPriceFilter: provider.selectedPriceFilter,
+            selectedLicense: provider.selectedLicense,
+            onSearchChanged: provider.setSearchQuery,
+            onSearchCleared: () =>
+                provider.setSearchQuery('', immediate: true),
+            onCategorySelected: provider.setCategory,
+            onPriceFilterSelected: provider.setPriceFilter,
+            onLicenseSelected: provider.setLicense,
+          ),
           Expanded(
             child: _buildBody(context, provider, colorScheme),
           ),
@@ -141,6 +154,7 @@ class _ExploreViewState extends State<_ExploreView> {
           ),
         );
       case ExploreViewState.empty:
+        final isFilteredEmpty = provider.hasActiveFilters;
         return RefreshIndicator(
           color: colorScheme.primary,
           backgroundColor: colorScheme.surface,
@@ -152,12 +166,20 @@ class _ExploreViewState extends State<_ExploreView> {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: RupakaEmptyState(
-                    icon: Icons.explore_outlined,
-                    title: 'Belum Ada Karya',
-                    description:
-                        'Katalog karya digital masih kosong. Tarik ke bawah untuk menyegarkan.',
-                    actionLabel: 'Muat Ulang',
-                    onAction: () => provider.loadArtworks(refresh: true),
+                    icon: isFilteredEmpty
+                        ? Icons.search_off_rounded
+                        : Icons.explore_outlined,
+                    title: isFilteredEmpty
+                        ? 'Karya Tidak Ditemukan'
+                        : 'Belum Ada Karya',
+                    description: isFilteredEmpty
+                        ? 'Tidak ada karya yang cocok dengan kata kunci atau filter yang dipilih.'
+                        : 'Katalog karya digital masih kosong. Tarik ke bawah untuk menyegarkan.',
+                    actionLabel:
+                        isFilteredEmpty ? 'Reset Filter' : 'Muat Ulang',
+                    onAction: isFilteredEmpty
+                        ? provider.resetFilters
+                        : () => provider.loadArtworks(refresh: true),
                   ),
                 ),
               );

@@ -164,7 +164,13 @@ void main() {
 
         expect(find.byType(ArtworkCard), findsNWidgets(2));
         expect(find.byType(LicenseBadge), findsNWidgets(2));
-        expect(find.text('Gratis'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(ArtworkCard),
+            matching: find.text('Gratis'),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Rp 150.000'), findsOneWidget);
         expect(find.text('SOLD OUT'), findsOneWidget);
         expect(find.text('Brilianta · Singaraja'), findsOneWidget);
@@ -175,6 +181,59 @@ void main() {
 
         expect(find.text('Detail Karya'), findsWidgets);
         expect(find.textContaining('ID: art-free'), findsOneWidget);
+        provider.dispose();
+      },
+    );
+
+    testWidgets(
+      'filters by search/category/price and resets filters from empty state (T08)',
+      (tester) async {
+        final provider = ExploreProvider(
+          repository: _StubExploreRepository(
+            artworks: const [
+              ArtworkModel(
+                id: 'art-1',
+                creatorId: 'creator-1',
+                title: 'Preset Pagi Singaraja',
+                description: 'Preset warna hangat',
+                category: 'preset',
+                licenseType: 'personal',
+                price: 0,
+                previewUrl: '',
+                creatorName: 'Brilianta',
+              ),
+              ArtworkModel(
+                id: 'art-2',
+                creatorId: 'creator-2',
+                title: 'Poster Eksklusif',
+                description: 'Ilustrasi edisi terbatas',
+                category: 'ilustrasi',
+                licenseType: 'exclusive',
+                price: 150000,
+                previewUrl: '',
+                creatorName: 'Rendi',
+              ),
+            ],
+          ),
+        );
+
+        await tester.pumpWidget(_wrapApp(ExploreScreen(provider: provider)));
+        await tester.pumpAndSettle();
+        expect(find.byType(ArtworkCard), findsNWidgets(2));
+
+        // Ketik query yang tidak cocok -> tunggu debounce 350ms -> tampil Reset Filter
+        await tester.enterText(find.byType(TextField), 'tidak-ada-karya');
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump();
+
+        expect(find.text('Karya Tidak Ditemukan'), findsOneWidget);
+        expect(find.text('Reset Filter'), findsOneWidget);
+
+        await tester.tap(find.text('Reset Filter'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ArtworkCard), findsNWidgets(2));
+        expect(provider.hasActiveFilters, isFalse);
         provider.dispose();
       },
     );

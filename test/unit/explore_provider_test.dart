@@ -95,5 +95,86 @@ void main() {
       expect(provider.errorMessage, isNotNull);
     });
   });
+
+  group('ExploreProvider Search & Filter (T08)', () {
+    final sampleItems = [
+      const ArtworkModel(
+        id: '1',
+        creatorId: 'c-1',
+        title: 'Ilustrasi Barong Bali',
+        description: 'Vektor warna tradisional',
+        category: 'ilustrasi',
+        licenseType: 'personal',
+        price: 0,
+        previewUrl: '',
+      ),
+      const ArtworkModel(
+        id: '2',
+        creatorId: 'c-2',
+        title: 'Template Pitch Deck',
+        description: 'Presentasi startup modern',
+        category: 'template',
+        licenseType: 'commercial',
+        price: 45000,
+        previewUrl: '',
+      ),
+      const ArtworkModel(
+        id: '3',
+        creatorId: 'c-3',
+        title: 'Foto Pantai Lovina',
+        description: 'Sunrise eksklusif Bali Utara',
+        category: 'fotografi',
+        licenseType: 'exclusive',
+        price: 250000,
+        previewUrl: '',
+      ),
+    ];
+
+    test('filters by search query with 350ms debounce (title & description)',
+        () async {
+      final provider = ExploreProvider(
+        repository: _FakeExploreRepository(artworks: sampleItems),
+      );
+      await provider.loadArtworks();
+
+      provider.setSearchQuery(
+        'bali',
+        debounce: const Duration(milliseconds: 50),
+      );
+      // Belum berubah sebelum debounce selesai
+      expect(provider.filteredArtworks.length, 3);
+
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      expect(provider.filteredArtworks.map((e) => e.id).toList(), ['1', '3']);
+
+      provider.dispose();
+    });
+
+    test('combines category, price, and license filters and resets cleanly',
+        () async {
+      final provider = ExploreProvider(
+        repository: _FakeExploreRepository(artworks: sampleItems),
+      );
+      await provider.loadArtworks();
+
+      provider.setPriceFilter(ExplorePriceFilter.paid);
+      expect(provider.filteredArtworks.map((e) => e.id).toList(), ['2', '3']);
+
+      provider.setLicense('exclusive');
+      expect(provider.filteredArtworks.map((e) => e.id).toList(), ['3']);
+
+      provider.setCategory('ilustrasi');
+      expect(provider.filteredArtworks, isEmpty);
+      expect(provider.viewState, ExploreViewState.empty);
+      expect(provider.hasActiveFilters, isTrue);
+
+      provider.resetFilters();
+      expect(provider.hasActiveFilters, isFalse);
+      expect(provider.filteredArtworks.length, 3);
+      expect(provider.viewState, ExploreViewState.data);
+
+      provider.dispose();
+    });
+  });
 }
 
