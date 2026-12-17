@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth_profile/presentation/screens/profile_screen.dart';
+import '../../features/explore/presentation/screens/explore_screen.dart';
 import '../theme/app_colors.dart';
 import '../widgets/rupaka_state_views.dart';
 
@@ -47,14 +48,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
     final colors = context.rupakaColors;
 
     final tabs = [
-      widget.exploreTab ??
-          const _ModuleTabPlaceholder(
-            title: 'Explore',
-            moduleOwner: 'Anggota 2 — Galeri Explore, Filter & GPS',
-            description:
-                'Katalog karya digital, pencarian, filter lisensi, dan mode offline akan tampil di tab ini.',
-            icon: Icons.explore_outlined,
-          ),
+      widget.exploreTab ?? const ExploreScreen(),
       widget.publishTab ??
           const _ModuleTabPlaceholder(
             title: 'Publish',
