@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../models/order_model.dart';
+import '../../data/orders_collection_helpers.dart';
 import '../../data/orders_repository.dart';
 
 /// State management Pesanan Masuk kreator & verifikasi RPC (T21–T22).
@@ -54,6 +55,19 @@ class IncomingOrdersProvider extends ChangeNotifier {
   void setStatusFilter(String filter) {
     if (!validFilters.contains(filter) || _statusFilter == filter) return;
     _statusFilter = filter;
+    _safeNotify();
+  }
+
+  /// Menghapus seluruh state privat dari memori saat pengguna logout/ganti akun (SEC-13).
+  void clearState() {
+    _orders = const [];
+    _statusFilter = 'all';
+    _isLoading = false;
+    _hasLoaded = false;
+    _processingOrderId = null;
+    _errorMessage = null;
+    _actionErrorMessage = null;
+    _lastCreatorId = null;
     _safeNotify();
   }
 
@@ -134,6 +148,9 @@ class IncomingOrdersProvider extends ChangeNotifier {
       return merged;
     } catch (error) {
       _actionErrorMessage = _repository.mapErrorMessage(error);
+      if (!isLikelyOfflineError(error)) {
+        await _silentRefresh();
+      }
       return null;
     } finally {
       _processingOrderId = null;
@@ -147,6 +164,12 @@ class IncomingOrdersProvider extends ChangeNotifier {
     if (trimmed.length < AppConstants.minRejectionReasonLength) {
       _actionErrorMessage = 'Alasan penolakan wajib diisi minimal '
           '${AppConstants.minRejectionReasonLength} karakter.';
+      _safeNotify();
+      return null;
+    }
+    if (trimmed.length > maxRejectionReasonLength) {
+      _actionErrorMessage =
+          'Alasan penolakan maksimal $maxRejectionReasonLength karakter.';
       _safeNotify();
       return null;
     }
@@ -169,6 +192,9 @@ class IncomingOrdersProvider extends ChangeNotifier {
       return merged;
     } catch (error) {
       _actionErrorMessage = _repository.mapErrorMessage(error);
+      if (!isLikelyOfflineError(error)) {
+        await _silentRefresh();
+      }
       return null;
     } finally {
       _processingOrderId = null;

@@ -48,6 +48,11 @@ class ReviewRepository {
         '${AppConstants.minReviewCommentLength} karakter.',
       );
     }
+    if (trimmed.length > maxReviewCommentLength) {
+      throw ArgumentError(
+        'Komentar ulasan maksimal $maxReviewCommentLength karakter.',
+      );
+    }
 
     final row = await SupabaseConfig.client
         .from('reviews')

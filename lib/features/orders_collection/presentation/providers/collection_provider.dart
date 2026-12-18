@@ -20,6 +20,9 @@ class CollectionProvider extends ChangeNotifier {
   String? _actionErrorMessage;
   String? _lastBuyerId;
   String? _lastBuyerName;
+  bool _isVerifyingLicense = false;
+  LicenseVerificationResult? _verificationResult;
+  String? _verificationError;
   bool _isDisposed = false;
 
   List<OrderModel> get items => List.unmodifiable(_items);
@@ -29,8 +32,39 @@ class CollectionProvider extends ChangeNotifier {
   String? get downloadingOrderId => _downloadingOrderId;
   String? get errorMessage => _errorMessage;
   String? get actionErrorMessage => _actionErrorMessage;
+  bool get isVerifyingLicense => _isVerifyingLicense;
+  LicenseVerificationResult? get verificationResult => _verificationResult;
+  String? get verificationError => _verificationError;
 
   bool isDownloadingOrder(String orderId) => _downloadingOrderId == orderId;
+
+  void clearVerification() {
+    if (!_isVerifyingLicense &&
+        _verificationResult == null &&
+        _verificationError == null) {
+      return;
+    }
+    _verificationResult = null;
+    _verificationError = null;
+    _safeNotify();
+  }
+
+  /// Menghapus seluruh state privat dari memori saat pengguna logout/ganti akun (SEC-13).
+  void clearState() {
+    _items = const [];
+    _isLoading = false;
+    _hasLoaded = false;
+    _isOffline = false;
+    _downloadingOrderId = null;
+    _errorMessage = null;
+    _actionErrorMessage = null;
+    _lastBuyerId = null;
+    _lastBuyerName = null;
+    _isVerifyingLicense = false;
+    _verificationResult = null;
+    _verificationError = null;
+    _safeNotify();
+  }
 
   Future<void> loadCollection(
     String buyerId, {
@@ -152,6 +186,29 @@ class CollectionProvider extends ChangeNotifier {
 
   Future<List<OfflineCertificate>> loadOfflineCertificates({String? buyerId}) {
     return _repository.loadOfflineCertificates(buyerId: buyerId);
+  }
+
+  /// Memverifikasi keaslian kode lisensi secara online melalui RPC `verify_license_code` (U06).
+  Future<LicenseVerificationResult?> verifyLicenseCode(
+    String licenseCode,
+  ) async {
+    if (_isVerifyingLicense) return null;
+    _isVerifyingLicense = true;
+    _verificationError = null;
+    _verificationResult = null;
+    _safeNotify();
+
+    try {
+      final result = await _repository.verifyLicenseCode(licenseCode);
+      _verificationResult = result;
+      return result;
+    } catch (error) {
+      _verificationError = _repository.mapErrorMessage(error);
+      return null;
+    } finally {
+      _isVerifyingLicense = false;
+      _safeNotify();
+    }
   }
 
   void _safeNotify() {

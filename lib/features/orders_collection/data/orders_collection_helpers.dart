@@ -43,6 +43,10 @@ Future<String?> createOptionalSignedUrl(
   }
 }
 
+/// Batas panjang input sesuai migrasi `20261218144500_security_hardening.sql` (U01).
+const int maxRejectionReasonLength = 500;
+const int maxReviewCommentLength = 1000;
+
 /// Memetakan error Supabase/jaringan/validasi menjadi pesan Bahasa Indonesia ramah.
 String mapSupabaseFeatureError(
   Object error, {
@@ -62,6 +66,23 @@ String mapSupabaseFeatureError(
     }
     if (error.code == '42501' && permissionMessage != null) {
       return permissionMessage;
+    }
+    if (error.code == '40P01') {
+      return 'Terjadi antrean transaksi bersamaan. Silakan coba lagi.';
+    }
+    if (error.code == '22P02') {
+      return 'Format data yang dikirim tidak valid.';
+    }
+    if (error.code == '23514') {
+      final lower = error.message.toLowerCase();
+      if (lower.contains('reviews_comment_max_length')) {
+        return 'Komentar ulasan maksimal $maxReviewCommentLength karakter.';
+      }
+      if (lower.contains('orders_rejected_requires_reason')) {
+        return 'Alasan penolakan wajib diisi '
+            '${AppConstants.minRejectionReasonLength}–$maxRejectionReasonLength karakter.';
+      }
+      return 'Data tidak memenuhi aturan validasi server.';
     }
     if (isLikelyOfflineError(error)) {
       return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.';

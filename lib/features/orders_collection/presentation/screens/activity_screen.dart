@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../auth_profile/presentation/providers/auth_provider.dart';
 import '../providers/collection_provider.dart';
 import '../providers/incoming_orders_provider.dart';
 import '../providers/review_provider.dart';
@@ -33,6 +34,7 @@ class ActivityScreen extends StatefulWidget {
 class _ActivityScreenState extends State<ActivityScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  String? _lastUserId;
 
   @override
   void initState() {
@@ -74,8 +76,27 @@ class _ActivityScreenState extends State<ActivityScreen>
   @override
   Widget build(BuildContext context) {
     final colors = context.rupakaColors;
+    String? currentUserId;
+    try {
+      currentUserId = context.select<AuthProvider, String?>(
+        (auth) => auth.currentUser?.id,
+      );
+    } on ProviderNotFoundException {
+      currentUserId = null;
+    }
+
+    if (_lastUserId != null && _lastUserId != currentUserId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.collectionProvider?.clearState();
+        widget.incomingOrdersProvider?.clearState();
+        widget.reviewProvider?.clearState();
+      });
+    }
+    _lastUserId = currentUserId;
 
     return MultiProvider(
+      key: ValueKey<String?>(currentUserId),
       providers: [
         if (widget.collectionProvider != null)
           ChangeNotifierProvider<CollectionProvider>.value(

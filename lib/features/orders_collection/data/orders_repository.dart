@@ -53,13 +53,14 @@ class OrdersRepository {
     return _parseSingleOrderResponse(response);
   }
 
-  /// Menolak pesanan via RPC `reject_rupaka_order` dengan alasan wajib >= 5 karakter.
+  /// Menolak pesanan via RPC `reject_rupaka_order` dengan alasan wajib 5–500 karakter.
   Future<OrderModel> rejectOrder(String orderId, String reason) async {
     final trimmed = reason.trim();
-    if (trimmed.length < AppConstants.minRejectionReasonLength) {
+    if (trimmed.length < AppConstants.minRejectionReasonLength ||
+        trimmed.length > maxRejectionReasonLength) {
       throw ArgumentError(
-        'Alasan penolakan wajib diisi minimal '
-        '${AppConstants.minRejectionReasonLength} karakter.',
+        'Alasan penolakan wajib diisi '
+        '${AppConstants.minRejectionReasonLength}–$maxRejectionReasonLength karakter.',
       );
     }
 

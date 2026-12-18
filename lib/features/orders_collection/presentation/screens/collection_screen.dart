@@ -189,12 +189,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
     final body = Column(
       children: [
-        // shortcut: hindari mutasi RenderAnimatedSize saat durasi 0 pada OfflineBanner; hapus setelah offline_banner.dart melewati AnimatedSize ketika disableAnimations aktif.
-        if (!MediaQuery.disableAnimationsOf(context) || collection.isOffline)
-          OfflineBanner(
-            isOffline: collection.isOffline,
-            onRetry: () => _reload(showLoading: false),
-          ),
+        OfflineBanner(
+          isOffline: collection.isOffline,
+          onRetry: () => _reload(showLoading: false),
+        ),
         Expanded(child: _buildContent(collection, reviews)),
       ],
     );
@@ -366,7 +364,47 @@ class _CollectionOrderCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    LicenseBadge.fromCode(licenseCodeRaw),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        LicenseBadge.fromCode(licenseCodeRaw),
+                        if (order.artworkStatus == ArtworkStatus.archived.value)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.surfaceVariant,
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.radiusChip,
+                              ),
+                              border: Border.all(color: colors.border),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.archive_outlined,
+                                  size: 13,
+                                  color: colors.textSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Diarsipkan',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: colors.textSecondary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       title,
