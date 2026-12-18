@@ -7,6 +7,7 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/functions/**'
       - 'supabase/config.toml'
+      - '.github/workflows/supabase_deploy.yml'
   workflow_dispatch:
 
 concurrency:
@@ -53,10 +54,10 @@ jobs:
         run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
 
       - name: Preview Pending Migrations (Dry Run)
-        run: supabase db push --dry-run
+        run: supabase db push --remote --dry-run
 
       - name: Push Database Migrations
-        run: supabase db push
+        run: supabase db push --remote
 
       - name: Deploy Edge Functions (if present)
         shell: bash
