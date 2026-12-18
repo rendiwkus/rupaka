@@ -1212,4 +1212,4 @@ Sebelum update dinyatakan selesai (*Definition of Done*), seluruh 14 skenario be
 - [ ] **TEST-11 (Rollback Storage Bersih):** Simulasi gagal insert DB saat checkout/publish → file sementara terhapus otomatis dari `rupaka-media` (0 *orphan file*).
 - [ ] **TEST-12 (Landing Space Dinamis):** Saat belum login (`anon`), `WelcomeScreen` menampilkan karya `active` terbaru dari `get_welcome_showcase` + foto pratinjau asli; saat offline, tampil dari cache/fallback lokal tanpa error.
 - [ ] **TEST-13 (Verifikasi Kode Lisensi):** Panggilan `verify_license_code('RPK-2026-XXXXXX')` mengembalikan `is_valid = true` dengan nama pembeli ter-masking (`R***a`); kode palsu/format salah mengembalikan `is_valid = false`.
-- [ ] **TEST-14 (Logout Cleanup & CI Hijau):** Logout membersihkan `rupaka_publish_draft_v1` & `rupaka_offline_certs_v1`; `flutter analyze` menghasilkan **0 error/0 warning** dan seluruh `flutter test` lulus.
+- [x] **TEST-14 (Logout Cleanup & CI Hijau):** Logout membersihkan `rupaka_publish_draft_v1` & `rupaka_offline_certs_v1`; `flutter analyze` menghasilkan **0 error/0 warning** dan seluruh `flutter test` lulus.
