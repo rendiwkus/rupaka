@@ -119,7 +119,7 @@ Yang wajib dibuat di T05:
    - Deskripsi singkat Rupaka, versi aplikasi (1.0.0), dan institusi: "UAS Pemrograman Mobile — Universitas Pendidikan Ganesha (Undiksha)".
    - Daftar lengkap 5 anggota tim beserta NIM dan peran persis sesuai AGENTS.md:
      1. Rendi Wija Kusuma (2415051045) — Ketua: Fondasi, Auth, Navigasi, Profil QRIS, Theme Light/Dark, About & Rilis APK
-     2. Kadek Brillianta Prawira Arta (2415052013) — Explore, Pencarian, Filter, GPS Terdekat & Cache Offline
+     2. Kadek Brillianta Prawira Arta (2415051013) — Explore, Pencarian, Filter, GPS Terdekat & Cache Offline
      3. Ni Komang Tri Lindyasari (2415051017) — Form Publish, Upload Gambar/File Asli, GPS, Draf Lokal & Karyaku
      4. Gena Anggarani (2415051038) — Detail Karya Watermark, Lisensi, Klaim Gratis + Traktir QRIS, Checkout & Notifikasi
      5. I Ketut Alit Junaedi Wardana (2415051050) — Pesanan Masuk (RPC + Auto Sold Out), Koleksi RLS, Sertifikat Offline & Verified Review

@@ -17,7 +17,7 @@ Setiap anggota **hanya** mengedit folder miliknya sendiri kecuali ada kesepakata
 | Anggota | Nama Lengkap | NIM | Branch Tetap | Folder Kepemilikan | Task |
 |---|---|---|---|---|---|
 | **Anggota 1 (Ketua)** | **Rendi Wija Kusuma** | `2415051045` | `anggota-1-rendi` | `lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml` | `T01`–`T05` |
-| **Anggota 2** | **Kadek Brillianta Prawira Arta** | `2415052013` | `anggota-2-brilianta` | `lib/features/explore/` | `T06`–`T10` |
+| **Anggota 2** | **Kadek Brillianta Prawira Arta** | `2415051013` | `anggota-2-brilianta` | `lib/features/explore/` | `T06`–`T10` |
 | **Anggota 3** | **Ni Komang Tri Lindyasari** | `2415051017` | `anggota-3-tri` | `lib/features/publish/` | `T11`–`T15` |
 | **Anggota 4** | **Gena Anggarani** | `2415051038` | `anggota-4-gena` | `lib/features/detail_checkout/` | `T16`–`T20` |
 | **Anggota 5** | **I Ketut Alit Junaedi Wardana** | `2415051050` | `anggota-5-alit` | `lib/features/orders_collection/` | `T21`–`T25` |

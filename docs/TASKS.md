@@ -70,7 +70,7 @@ flowchart LR
 
 ---
 
-### Anggota 2 — **Kadek Brillianta Prawira Arta** (`2415052013`)
+### Anggota 2 — **Kadek Brillianta Prawira Arta** (`2415051013`)
 **Folder Kepemilikan:** `lib/features/explore/`
 
 - [x] **T06** *(FR-06)* — Implementasi `ExploreRepository` (query `artworks` `active`/`sold_out` + join `profiles` + Signed URL pratinjau) dan `ExploreProvider`.

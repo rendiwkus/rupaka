@@ -41,7 +41,7 @@ class AboutScreen extends StatelessWidget {
     _TeamMember(
       order: 2,
       name: 'Kadek Brillianta Prawira Arta',
-      nim: '2415052013',
+      nim: '2415051013',
       role: 'Explore, Pencarian, Filter, GPS Terdekat & Cache Offline',
     ),
     _TeamMember(

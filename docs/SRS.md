@@ -129,7 +129,7 @@ Setiap kebutuhan fungsional dipetakan **1-ke-1** dengan Task `T01`–`T25` di `d
 | Modul | Pemilik | Kebutuhan Fungsional | Task ID |
 |---|---|---|---|
 | Fondasi, Auth, Navigasi, Profil QRIS, Tema & About | Rendi Wija Kusuma (`2415051045`) | `FR-01` – `FR-05` | `T01` – `T05` |
-| Explore, Search, Filter, GPS & Cache Offline | Kadek Brillianta Prawira Arta (`2415052013`) | `FR-06` – `FR-10` | `T06` – `T10` |
+| Explore, Search, Filter, GPS & Cache Offline | Kadek Brillianta Prawira Arta (`2415051013`) | `FR-06` – `FR-10` | `T06` – `T10` |
 | Publish, Upload Gambar/File Asli, GPS, Draf & Karyaku | Ni Komang Tri Lindyasari (`2415051017`) | `FR-11` – `FR-15` | `T11` – `T15` |
 | Detail Watermark, Lisensi, Klaim Gratis, Checkout & Notifikasi | Gena Anggarani (`2415051038`) | `FR-16` – `FR-20` | `T16` – `T20` |
 | Pesanan Masuk, Verifikasi Auto Sold Out, Koleksi RLS, Sertifikat & Review | I Ketut Alit Junaedi Wardana (`2415051050`) | `FR-21` – `FR-25` | `T21` – `T25` |

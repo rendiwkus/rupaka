@@ -1,6 +1,6 @@
 # Panduan Prompt Vibe Coding — Anggota 2
 
-- **Nama:** Kadek Brillianta Prawira Arta (`2415052013`)
+- **Nama:** Kadek Brillianta Prawira Arta (`2415051013`)
 - **Branch Tetap:** `anggota-2-brilianta`
 - **Peran:** Galeri Explore, Pencarian, Filter Kategori/Lisensi, GPS Kreator Terdekat & Cache Offline
 - **Folder Kepemilikan:** `lib/features/explore/`
@@ -22,7 +22,7 @@
 
 ```text
 Baca AGENTS.md, docs/PRD.md, docs/SRS.md (FR-06), docs/SDD.md, dan docs/TASKS.md.
-Gunakan prinsip ponytail (minimal & bersih). Saya Anggota 2 (Kadek Brillianta Prawira Arta - 2415052013).
+Gunakan prinsip ponytail (minimal & bersih). Saya Anggota 2 (Kadek Brillianta Prawira Arta - 2415051013).
 Kerjakan task T06 (FR-06) HANYA di dalam folder lib/features/explore/ dengan pola wajib Screen -> Provider -> Repository.
 
 Yang wajib dibuat di T06:
