@@ -41,9 +41,11 @@ abstract final class AppConstants {
     'zip',
   ];
 
-  // Kunci shared_preferences berversi sesuai docs/SDD.md Bagian 7
+  // Kunci shared_preferences berversi sesuai docs/SDD.md Bagian 7 & UPDATE_SPEC.md
   static const String prefThemeModeKey = 'rupaka_theme_mode_v1';
   static const String prefWelcomeSeenKey = 'rupaka_welcome_seen_v1';
+  static const String prefWelcomeShowcaseCacheKey =
+      'rupaka_welcome_showcase_v1';
   static const String prefExploreCacheKey = 'rupaka_explore_cache_v1';
   static const String prefPublishDraftKey = 'rupaka_publish_draft_v1';
   static const String prefOfflineCertsKey = 'rupaka_offline_certs_v1';

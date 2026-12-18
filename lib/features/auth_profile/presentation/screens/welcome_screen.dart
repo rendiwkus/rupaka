@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,25 +8,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/rupaka_button.dart';
+import '../../data/welcome_showcase_repository.dart';
 import '../providers/auth_provider.dart';
+import '../providers/welcome_showcase_provider.dart';
 import '../widgets/rupaka_brand_mark.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
 
 /// Layar pembuka Rupaka: Splash singkat 0,9 detik -> 58% Living Gallery Marquee
-/// 2 baris berlawanan arah + 42% panel identitas, slogan, dan CTA Masuk/Daftar.
+/// dinamis (karya terbaru dari Supabase + foto kurasi fallback) 2 baris
+/// berlawanan arah + 42% panel identitas, slogan, dan CTA Masuk/Daftar.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({
     super.key,
     this.skipSplash = false,
     this.onStartPressed,
     this.onLoginPressed,
+    this.showcaseProvider,
   });
 
   final bool skipSplash;
   final VoidCallback? onStartPressed;
   final VoidCallback? onLoginPressed;
+  final WelcomeShowcaseProvider? showcaseProvider;
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
@@ -36,6 +43,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   static const Duration _splashDuration = Duration(milliseconds: 900);
 
   late final AnimationController _marqueeController;
+  late final WelcomeShowcaseProvider _showcaseProvider;
+  late final bool _ownsShowcaseProvider;
   Timer? _splashTimer;
   bool _showSplash = true;
   bool _isNavigating = false;
@@ -47,6 +56,10 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       vsync: this,
       duration: const Duration(seconds: 26),
     );
+
+    _ownsShowcaseProvider = widget.showcaseProvider == null;
+    _showcaseProvider = widget.showcaseProvider ?? WelcomeShowcaseProvider();
+    unawaited(_showcaseProvider.loadShowcase());
 
     if (widget.skipSplash) {
       _showSplash = false;
@@ -79,6 +92,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   void dispose() {
     _splashTimer?.cancel();
     _marqueeController.dispose();
+    if (_ownsShowcaseProvider) {
+      _showcaseProvider.dispose();
+    }
     super.dispose();
   }
 
@@ -137,13 +153,20 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         switchOutCurve: Curves.easeInCubic,
         child: _showSplash
             ? const _RupakaSplashView(key: ValueKey('rupaka-splash'))
-            : _WelcomeBody(
+            : AnimatedBuilder(
                 key: const ValueKey('rupaka-welcome'),
-                controller: _marqueeController,
-                disableAnimations: disableAnimations,
-                isNavigating: _isNavigating,
-                onStartPressed: _handleStart,
-                onLoginPressed: _handleLogin,
+                animation: _showcaseProvider,
+                builder: (context, _) {
+                  return _WelcomeBody(
+                    topRowItems: _showcaseProvider.topRowItems,
+                    bottomRowItems: _showcaseProvider.bottomRowItems,
+                    controller: _marqueeController,
+                    disableAnimations: disableAnimations,
+                    isNavigating: _isNavigating,
+                    onStartPressed: _handleStart,
+                    onLoginPressed: _handleLogin,
+                  );
+                },
               ),
       ),
     );
@@ -176,7 +199,8 @@ class _RupakaSplashView extends StatelessWidget {
 
 class _WelcomeBody extends StatelessWidget {
   const _WelcomeBody({
-    super.key,
+    required this.topRowItems,
+    required this.bottomRowItems,
     required this.controller,
     required this.disableAnimations,
     required this.isNavigating,
@@ -184,65 +208,13 @@ class _WelcomeBody extends StatelessWidget {
     required this.onLoginPressed,
   });
 
+  final List<WelcomeShowcaseItem> topRowItems;
+  final List<WelcomeShowcaseItem> bottomRowItems;
   final AnimationController controller;
   final bool disableAnimations;
   final bool isNavigating;
   final VoidCallback onStartPressed;
   final VoidCallback onLoginPressed;
-
-  static const List<_GalleryShowcaseItem> _topRowItems = [
-    _GalleryShowcaseItem(
-      title: 'Arsip Wayang Vektor',
-      category: 'Ilustrasi',
-      license: LicenseType.commercial,
-      pattern: _ShowcasePattern.arch,
-    ),
-    _GalleryShowcaseItem(
-      title: 'Kit Editorial Majalah',
-      category: 'Template Desain',
-      license: LicenseType.personal,
-      pattern: _ShowcasePattern.grid,
-    ),
-    _GalleryShowcaseItem(
-      title: 'Senja Pelabuhan Buleleng',
-      category: 'Fotografi',
-      license: LicenseType.exclusive,
-      pattern: _ShowcasePattern.horizon,
-    ),
-    _GalleryShowcaseItem(
-      title: 'Film Hangat Nusantara',
-      category: 'Preset',
-      license: LicenseType.commercial,
-      pattern: _ShowcasePattern.stripes,
-    ),
-  ];
-
-  static const List<_GalleryShowcaseItem> _bottomRowItems = [
-    _GalleryShowcaseItem(
-      title: 'Panduan Tipografi Grid',
-      category: 'E-Book',
-      license: LicenseType.personal,
-      pattern: _ShowcasePattern.pages,
-    ),
-    _GalleryShowcaseItem(
-      title: 'Poster Konser Independen',
-      category: 'Ilustrasi',
-      license: LicenseType.exclusive,
-      pattern: _ShowcasePattern.circle,
-    ),
-    _GalleryShowcaseItem(
-      title: 'Dek Presentasi Studio',
-      category: 'Template Desain',
-      license: LicenseType.commercial,
-      pattern: _ShowcasePattern.grid,
-    ),
-    _GalleryShowcaseItem(
-      title: 'Monokrom Arsitektur Bali',
-      category: 'Fotografi',
-      license: LicenseType.exclusive,
-      pattern: _ShowcasePattern.arch,
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +229,7 @@ class _WelcomeBody extends StatelessWidget {
         final topPad = totalHeight < 680 ? 16.0 : 32.0;
         final cardHeight =
             ((galleryHeight - topPad - 24) / 2).clamp(80.0, 188.0);
-        final cardWidth = (cardHeight * 1.18).clamp(132.0, 210.0);
+        final cardWidth = (cardHeight * 1.24).clamp(140.0, 224.0);
 
         return Column(
           children: [
@@ -274,7 +246,7 @@ class _WelcomeBody extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _LivingMarqueeRow(
-                          items: _topRowItems,
+                          items: topRowItems,
                           controller: controller,
                           reverse: false,
                           disableAnimations: disableAnimations,
@@ -283,7 +255,7 @@ class _WelcomeBody extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         _LivingMarqueeRow(
-                          items: _bottomRowItems,
+                          items: bottomRowItems,
                           controller: controller,
                           reverse: true,
                           disableAnimations: disableAnimations,
@@ -298,7 +270,7 @@ class _WelcomeBody extends StatelessWidget {
                     top: 0,
                     left: 0,
                     right: 0,
-                    height: 64,
+                    height: 60,
                     child: IgnorePointer(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
@@ -319,7 +291,7 @@ class _WelcomeBody extends StatelessWidget {
                     bottom: 0,
                     left: 0,
                     right: 0,
-                    height: 76,
+                    height: 72,
                     child: IgnorePointer(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
@@ -400,7 +372,7 @@ class _LivingMarqueeRow extends StatelessWidget {
     required this.cardHeight,
   });
 
-  final List<_GalleryShowcaseItem> items;
+  final List<WelcomeShowcaseItem> items;
   final AnimationController controller;
   final bool reverse;
   final bool disableAnimations;
@@ -409,6 +381,10 @@ class _LivingMarqueeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return SizedBox(height: cardHeight);
+    }
+
     const gap = 12.0;
     final singleSetWidth = items.length * (cardWidth + gap);
 
@@ -454,22 +430,6 @@ class _LivingMarqueeRow extends StatelessWidget {
   }
 }
 
-enum _ShowcasePattern { arch, grid, horizon, stripes, pages, circle }
-
-class _GalleryShowcaseItem {
-  const _GalleryShowcaseItem({
-    required this.title,
-    required this.category,
-    required this.license,
-    required this.pattern,
-  });
-
-  final String title;
-  final String category;
-  final LicenseType license;
-  final _ShowcasePattern pattern;
-}
-
 class _GalleryShowcaseTile extends StatelessWidget {
   const _GalleryShowcaseTile({
     required this.item,
@@ -477,7 +437,7 @@ class _GalleryShowcaseTile extends StatelessWidget {
     required this.height,
   });
 
-  final _GalleryShowcaseItem item;
+  final WelcomeShowcaseItem item;
   final double width;
   final double height;
 
@@ -492,6 +452,12 @@ class _GalleryShowcaseTile extends StatelessWidget {
       LicenseType.exclusive => colors.warning,
     };
 
+    final priceLabel = RupakaFormatters.formatRupiah(
+      item.price,
+      zeroAsFree: true,
+    );
+    final compact = height < 118;
+
     return Container(
       width: width,
       height: height,
@@ -501,27 +467,41 @@ class _GalleryShowcaseTile extends StatelessWidget {
         border: Border.all(color: colors.border),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Expanded(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                ColoredBox(
-                  color: colors.surfaceVariant,
-                  child: CustomPaint(
-                    painter: _EditorialArtPainter(
-                      pattern: item.pattern,
-                      accent: accentColor,
-                      ink: colors.textPrimary,
-                      muted: colors.border,
-                    ),
-                  ),
+          _ShowcaseArtworkImage(
+            item: item,
+            accentColor: accentColor,
+          ),
+
+          // Scrim gelap lembut di bawah foto agar teks selalu kontras WCAG AA
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.32, 0.72, 1.0],
+                  colors: [
+                    Colors.black.withValues(alpha: 0.04),
+                    Colors.black.withValues(alpha: 0.45),
+                    Colors.black.withValues(alpha: 0.82),
+                  ],
                 ),
-                Positioned(
-                  top: 8,
-                  left: 8,
+              ),
+            ),
+          ),
+
+          // Baris badge atas: Lisensi (kiri) & Harga (kanan)
+          Positioned(
+            top: 8,
+            left: 8,
+            right: 8,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 7,
@@ -536,40 +516,131 @@ class _GalleryShowcaseTile extends StatelessWidget {
                     ),
                     child: Text(
                       item.license.shortLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: textTheme.labelSmall?.copyWith(
                         color: accentColor,
                         fontWeight: FontWeight.w600,
+                        fontSize: compact ? 10 : 11,
                       ),
                     ),
                   ),
                 ),
+                if (!compact) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.62),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusChip),
+                    ),
+                    child: Text(
+                      priceLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.monoStyle(
+                        context,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+
+          // Informasi karya di atas scrim bawah
+          Positioned(
+            left: 10,
+            right: 10,
+            bottom: 8,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   item.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(fontSize: 12.5),
+                  style: textTheme.titleSmall?.copyWith(
+                    fontSize: compact ? 11.5 : 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
                 ),
                 const SizedBox(height: 1),
                 Text(
-                  item.category,
+                  item.isRemote
+                      ? '${item.creatorName} · ${item.categoryLabel}'
+                      : item.categoryLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.labelSmall?.copyWith(
-                    color: colors.textSecondary,
+                    fontSize: compact ? 10 : 11,
+                    color: Colors.white.withValues(alpha: 0.86),
                   ),
                 ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ShowcaseArtworkImage extends StatelessWidget {
+  const _ShowcaseArtworkImage({
+    required this.item,
+    required this.accentColor,
+  });
+
+  final WelcomeShowcaseItem item;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final networkUrl = item.resolvedNetworkUrl;
+    if (networkUrl != null) {
+      return CachedNetworkImage(
+        imageUrl: networkUrl,
+        fit: BoxFit.cover,
+        fadeInDuration: const Duration(milliseconds: 220),
+        placeholder: (context, _) => _buildLocalFallback(context),
+        errorWidget: (context, _, _) => _buildLocalFallback(context),
+      );
+    }
+    return _buildLocalFallback(context);
+  }
+
+  Widget _buildLocalFallback(BuildContext context) {
+    final assetPath = item.assetFallbackPath?.trim();
+    if (assetPath != null && assetPath.isNotEmpty) {
+      return Image.asset(
+        assetPath,
+        fit: BoxFit.cover,
+        errorBuilder: (context, _, _) => _buildVectorFallback(context),
+      );
+    }
+    return _buildVectorFallback(context);
+  }
+
+  Widget _buildVectorFallback(BuildContext context) {
+    final colors = context.rupakaColors;
+    return ColoredBox(
+      color: colors.surfaceVariant,
+      child: CustomPaint(
+        painter: _EditorialArtPainter(
+          pattern: item.fallbackPattern,
+          accent: accentColor,
+          ink: colors.textPrimary,
+          muted: colors.border,
+        ),
       ),
     );
   }
@@ -583,7 +654,7 @@ class _EditorialArtPainter extends CustomPainter {
     required this.muted,
   });
 
-  final _ShowcasePattern pattern;
+  final ShowcaseFallbackPattern pattern;
   final Color accent;
   final Color ink;
   final Color muted;
@@ -598,7 +669,7 @@ class _EditorialArtPainter extends CustomPainter {
       ..strokeWidth = 1.2;
 
     switch (pattern) {
-      case _ShowcasePattern.arch:
+      case ShowcaseFallbackPattern.arch:
         canvas.drawRRect(
           RRect.fromLTRBAndCorners(
             size.width * 0.22,
@@ -615,7 +686,7 @@ class _EditorialArtPainter extends CustomPainter {
           size.height * 0.15,
           accentSolid,
         );
-      case _ShowcasePattern.grid:
+      case ShowcaseFallbackPattern.grid:
         for (var i = 1; i <= 3; i++) {
           final x = size.width * (i / 4);
           canvas.drawLine(Offset(x, 0), Offset(x, size.height), inkLine);
@@ -641,7 +712,7 @@ class _EditorialArtPainter extends CustomPainter {
           ),
           accentSolid,
         );
-      case _ShowcasePattern.horizon:
+      case ShowcaseFallbackPattern.horizon:
         canvas.drawRect(
           Rect.fromLTWH(0, size.height * 0.56, size.width, size.height * 0.44),
           accentFill,
@@ -656,7 +727,7 @@ class _EditorialArtPainter extends CustomPainter {
           Offset(size.width, size.height * 0.56),
           inkLine,
         );
-      case _ShowcasePattern.stripes:
+      case ShowcaseFallbackPattern.stripes:
         for (var i = 0; i < 4; i++) {
           final y = size.height * (0.2 + i * 0.18);
           canvas.drawLine(
@@ -668,7 +739,7 @@ class _EditorialArtPainter extends CustomPainter {
               ..strokeCap = StrokeCap.round,
           );
         }
-      case _ShowcasePattern.pages:
+      case ShowcaseFallbackPattern.pages:
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromLTWH(
@@ -693,7 +764,7 @@ class _EditorialArtPainter extends CustomPainter {
           ),
           inkLine,
         );
-      case _ShowcasePattern.circle:
+      case ShowcaseFallbackPattern.circle:
         canvas.drawCircle(
           Offset(size.width * 0.36, size.height * 0.52),
           size.height * 0.32,
