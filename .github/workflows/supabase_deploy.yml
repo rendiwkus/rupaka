@@ -57,7 +57,7 @@ jobs:
         run: supabase db push --remote --dry-run
 
       - name: Push Database Migrations
-        run: supabase db push --remote
+        run: supabase db push --remote --yes
 
       - name: Deploy Edge Functions (if present)
         shell: bash
