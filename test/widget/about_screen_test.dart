@@ -28,7 +28,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Tentang Rupaka'), findsOneWidget);
-    expect(find.text('v1.0.0'), findsOneWidget);
+    expect(find.text('v1.1.0'), findsOneWidget);
     expect(
       find.text('UAS Pemrograman Mobile — Universitas Pendidikan Ganesha (Undiksha)'),
       findsOneWidget,

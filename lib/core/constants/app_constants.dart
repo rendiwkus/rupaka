@@ -1,7 +1,7 @@
 /// Konstanta bisnis, kunci penyimpanan lokal, dan enum domain Rupaka.
 abstract final class AppConstants {
   static const String appName = 'Rupaka';
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.1.0';
   static const String appTagline = 'Karya nyata. Lisensi jelas.';
   static const String appSubtitle =
       'Etalase karya digital Indonesia dengan lisensi transparan, QRIS langsung, dan sertifikat hak guna.';
