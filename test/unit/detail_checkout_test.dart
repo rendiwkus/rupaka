@@ -1,7 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:project_uas_pemrograman_mobile/core/services/media_picker_service.dart';
 import 'package:project_uas_pemrograman_mobile/features/detail_checkout/data/detail_checkout_repository.dart';
@@ -336,4 +339,177 @@ void main() {
       expect(notifiedBody, contains('menunggu verifikasi kreator'));
     });
   });
+
+  group('U05 hardening: error mapping & payment-proof cleanup', () {
+    test('maps U01 Postgrest, Storage, and timeout errors to Indonesian', () {
+      const repo = DetailCheckoutRepository();
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(
+            message:
+                'duplicate key value violates unique constraint "idx_orders_unique_active_buyer"',
+            code: '23505',
+          ),
+        ),
+        contains('pesanan aktif'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(
+            message:
+                'Anda masih memiliki 5 pesanan menunggu verifikasi. Tunggu konfirmasi kreator terlebih dahulu.',
+            code: 'P0001',
+          ),
+        ),
+        contains('5 pesanan'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(
+            message: 'new row violates row-level security policy for table "orders"',
+            code: '42501',
+          ),
+        ),
+        contains('QRIS'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(message: 'deadlock detected', code: '40P01'),
+        ),
+        contains('antrean transaksi'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(message: 'invalid uuid', code: '22P02'),
+        ),
+        contains('Format data'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(
+            message: 'violates check constraint "orders_buyer_not_creator"',
+            code: '23514',
+          ),
+        ),
+        contains('karya Anda sendiri'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const StorageException('Payload too large', statusCode: '413'),
+        ),
+        contains('5 MB'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const StorageException('The resource already exists',
+              statusCode: '409'),
+        ),
+        contains('tidak dapat ditimpa'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const StorageException('row-level security', statusCode: '403'),
+        ),
+        contains('Izin unggah'),
+      );
+      expect(
+        repo.mapErrorMessage(TimeoutException('timeout')),
+        contains('Koneksi internet bermasalah'),
+      );
+    });
+
+    test('removes uploaded payment proof with upsert=false when order insert fails',
+        () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = SupabaseClient(
+        'http://127.0.0.1:${server.port}',
+        'test-anon-key',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+      );
+      final tempDir = await Directory.systemTemp.createTemp('rupaka_u05_');
+      final proofFile = File('${tempDir.path}/bukti.png')
+        ..writeAsBytesSync([0x89, 0x50, 0x4E, 0x47, 1, 2, 3]);
+
+      addTearDown(() async {
+        await client.dispose();
+        await server.close(force: true);
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+
+      String? uploadedPath;
+      String? upsertHeader;
+      final removedPaths = <String>[];
+
+      server.listen((request) async {
+        final path = request.uri.path;
+        final isUpload = request.method == 'POST' &&
+            path.startsWith('/storage/v1/object/rupaka-media/payment-proofs/');
+        final body = isUpload
+            ? ''
+            : await utf8.decoder.bind(request).join();
+        if (isUpload) {
+          await request.drain<void>();
+        }
+        request.response.headers.contentType = ContentType.json;
+
+        if (isUpload) {
+          uploadedPath =
+              path.replaceFirst('/storage/v1/object/rupaka-media/', '');
+          upsertHeader = request.headers.value('x-upsert');
+          request.response.statusCode = 200;
+          request.response.write(jsonEncode({'Key': 'rupaka-media/$uploadedPath'}));
+        } else if (request.method == 'POST' && path == '/rest/v1/orders') {
+          request.response.statusCode = 409;
+          request.response.write(jsonEncode({
+            'code': '23505',
+            'message':
+                'duplicate key value violates unique constraint "idx_orders_unique_active_buyer"',
+          }));
+        } else if (request.method == 'DELETE' &&
+            path == '/storage/v1/object/rupaka-media') {
+          final decoded = jsonDecode(body) as Map<String, dynamic>;
+          removedPaths.addAll(
+            (decoded['prefixes'] as List<dynamic>).cast<String>(),
+          );
+          request.response.statusCode = 200;
+          request.response.write('[]');
+        } else {
+          request.response.statusCode = 404;
+        }
+        await request.response.close();
+      });
+
+      final repo = _ClientBackedDetailRepository(
+        client: client,
+        userId: '22222222-2222-4222-8222-222222222222',
+      );
+      await expectLater(
+        () => repo.submitPaidOrder(
+          artwork: _sampleArtwork(
+            id: '33333333-3333-4333-8333-333333333333',
+            creatorId: '44444444-4444-4444-8444-444444444444',
+          ),
+          proofImage: proofFile,
+          proofFileName: 'bukti.png',
+        ),
+        throwsA(isA<PostgrestException>()),
+      );
+
+      expect(uploadedPath, isNotNull);
+      expect(upsertHeader, 'false');
+      expect(removedPaths, equals([uploadedPath]));
+    });
+  });
+}
+
+class _ClientBackedDetailRepository extends DetailCheckoutRepository {
+  const _ClientBackedDetailRepository({
+    required super.client,
+    required this.userId,
+  });
+
+  final String userId;
+
+  @override
+  String? get currentUserId => userId;
 }
