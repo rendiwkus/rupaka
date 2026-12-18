@@ -268,7 +268,7 @@ class _AppRootGateState extends State<AppRootGate> {
     }
 
     if (auth.isAuthenticated) {
-      return const MainShellScreen();
+      return MainShellScreen(key: ValueKey<String?>(auth.currentUser?.id));
     }
 
     if (!auth.hasSeenWelcome) {

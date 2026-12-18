@@ -66,7 +66,7 @@ jobs:
           entry_files=(supabase/functions/*/index.ts)
           if [ ${#entry_files[@]} -gt 0 ]; then
             echo "Mendeploy ${#entry_files[@]} Edge Function(s)..."
-            supabase functions deploy --project-ref "$SUPABASE_PROJECT_ID"
+            supabase functions deploy --remote="$SUPABASE_PROJECT_ID" --yes
           else
             echo "Tidak ada Edge Function di supabase/functions/. Melewati tahap deploy functions."
           fi
