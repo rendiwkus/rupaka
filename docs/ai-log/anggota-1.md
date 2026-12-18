@@ -143,3 +143,18 @@
   - Build rilis terverifikasi: `flutter build apk --release --target-platform android-arm64 --dart-define-from-file=env.json` → **`√ Built build\app\outputs\flutter-apk\app-release.apk (19.0MB)`**.
 - **Catatan / Koreksi Manual:**
   - Artifact SDK lokal `android-arm-release\windows-x64\gen_snapshot.exe` (32-bit) belum terunduh lengkap di mesin lokal sehingga build rilis diverifikasi pada `android-arm64` (standar perangkat Android 64-bit modern); jika butuh fat APK 32-bit + 64-bit, jalankan `flutter precache --android --force` saat online lalu jalankan `flutter build apk --release --dart-define-from-file=env.json`.
+
+
+---
+
+### [2026-12-18] — U01, U02, U03 & Koreksi Nama Tim (Security Hardening, Dynamic Welcome Space & Logout Cache Cleanup)
+- **Tujuan:** Menutup 14 celah keamanan & invarian bisnis di PostgreSQL/Storage (`U01`), menghubungkan *Landing Space* `WelcomeScreen` ke karya terbaru dari Supabase beserta 4 foto kurasi fallback (`U02`), membersihkan cache privat saat logout (`U03`), serta mengoreksi penulisan nama **Kadek Brillianta Prawira Arta** di aplikasi & dokumen.
+- **Dokumen Acuan:** `AGENTS.md`, `docs/UPDATE_SPEC.md`, `supabase/README.md`
+- **File yang Dibuat / Diubah:**
+  - `supabase/migrations/20261218144500_security_hardening.sql` (Task `U01`: `order_audit_logs`, trigger invarian `profiles`/`artworks`/`artwork_assets`/`orders`, anti-delete karya terjual, pembulatan GPS 2 desimal, write-once Storage `assets/` & `payment-proofs/`, `DELETE` rollback aman, `SELECT` `previews/` untuk `anon`, CSPRNG `generate_license_code()`, anti-deadlock RPC, serta 2 RPC publik `get_welcome_showcase` & `verify_license_code`)
+  - `lib/core/constants/app_constants.dart`, `pubspec.yaml`, `assets/images/showcase/*.jpg` (4 aset kurasi ringan 800×600)
+  - `lib/features/auth_profile/data/welcome_showcase_repository.dart`, `lib/features/auth_profile/presentation/providers/welcome_showcase_provider.dart`, `lib/features/auth_profile/presentation/screens/welcome_screen.dart` (Task `U02`)
+  - `lib/features/auth_profile/data/auth_repository.dart`, `lib/features/auth_profile/presentation/providers/auth_provider.dart`, `lib/core/router/app_router.dart` (Task `U03`)
+  - `lib/features/auth_profile/presentation/screens/about_screen.dart`, `test/widget/about_screen_test.dart`, `AGENTS.md`, `README.md`, `docs/PRD.md`, `docs/SRS.md`, `docs/TASKS.md`, `docs/ai-log/anggota-2.md`, `docs/prompts/prompt-anggota-1-rendi.md`, `docs/prompts/prompt-anggota-2-brilianta.md` (koreksi nama `Kadek Brillianta Prawira Arta`)
+  - `test/unit/welcome_showcase_and_logout_test.dart`
+- **Verifikasi:** `flutter pub get`, `flutter analyze` (0 error/warning), `flutter test` (seluruh test lulus), dan auto-deploy GitHub Actions (`Deploy Supabase Migrations` & `Flutter CI` hijau).

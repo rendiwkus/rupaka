@@ -40,7 +40,7 @@ class AboutScreen extends StatelessWidget {
     ),
     _TeamMember(
       order: 2,
-      name: 'I Kadek Brilianta Prawira Arta',
+      name: 'Kadek Brillianta Prawira Arta',
       nim: '2415052013',
       role: 'Explore, Pencarian, Filter, GPS Terdekat & Cache Offline',
     ),

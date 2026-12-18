@@ -1,6 +1,6 @@
 # Panduan Prompt Vibe Coding — Anggota 2
 
-- **Nama:** Kadek Brilianta Prawira Arta (`2415052013`)
+- **Nama:** Kadek Brillianta Prawira Arta (`2415052013`)
 - **Branch Tetap:** `anggota-2-brilianta`
 - **Peran:** Galeri Explore, Pencarian, Filter Kategori/Lisensi, GPS Kreator Terdekat & Cache Offline
 - **Folder Kepemilikan:** `lib/features/explore/`
@@ -22,7 +22,7 @@
 
 ```text
 Baca AGENTS.md, docs/PRD.md, docs/SRS.md (FR-06), docs/SDD.md, dan docs/TASKS.md.
-Gunakan prinsip ponytail (minimal & bersih). Saya Anggota 2 (I Kadek Brilianta Prawira Arta - 2415052013).
+Gunakan prinsip ponytail (minimal & bersih). Saya Anggota 2 (Kadek Brillianta Prawira Arta - 2415052013).
 Kerjakan task T06 (FR-06) HANYA di dalam folder lib/features/explore/ dengan pola wajib Screen -> Provider -> Repository.
 
 Yang wajib dibuat di T06:
@@ -44,7 +44,7 @@ Jalankan `flutter analyze` hingga 0 error/warning, lalu buatkan ringkasan untuk 
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-07), dan docs/UI_UX_FLOW.md (Bagian 2, 4, 5, 6).
-Saya Anggota 2 (I Kadek Brilianta Prawira Arta). Kerjakan task T07 (FR-07) HANYA di lib/features/explore/.
+Saya Anggota 2 (Kadek Brillianta Prawira Arta). Kerjakan task T07 (FR-07) HANYA di lib/features/explore/.
 
 Yang wajib dibuat di T07:
 1. lib/features/explore/presentation/widgets/artwork_card.dart:
@@ -67,7 +67,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-2.md.
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-08), dan docs/UI_UX_FLOW.md.
-Saya Anggota 2 (I Kadek Brilianta Prawira Arta). Kerjakan task T08 (FR-08) HANYA di lib/features/explore/.
+Saya Anggota 2 (Kadek Brillianta Prawira Arta). Kerjakan task T08 (FR-08) HANYA di lib/features/explore/.
 
 Yang wajib dibuat di T08:
 1. Tambahkan state searchQuery, selectedCategory (Semua, ilustrasi, template, fotografi, preset, ebook), dan selectedLicense (Semua, personal, commercial, exclusive) beserta method filter & resetFilters() di ExploreProvider.
@@ -86,7 +86,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-2.md.
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-09 & Edge Cases), dan docs/SDD.md (Bagian 8 — Rumus Haversine).
-Saya Anggota 2 (I Kadek Brilianta Prawira Arta). Kerjakan task T09 (FR-09) HANYA di lib/features/explore/.
+Saya Anggota 2 (Kadek Brillianta Prawira Arta). Kerjakan task T09 (FR-09) HANYA di lib/features/explore/.
 
 Yang wajib dibuat di T09:
 1. Buat chip toggle "Terdekat" (nearby_creator_chip.dart) pada FilterBar di ExploreScreen.
@@ -104,7 +104,7 @@ Jalankan `flutter analyze` dan buatkan ringkasan untuk docs/ai-log/anggota-2.md.
 
 ```text
 Baca AGENTS.md, docs/SRS.md (FR-10 & NFR-04), dan docs/SDD.md (Bagian 7 — Skema Penyimpanan Lokal).
-Saya Anggota 2 (I Kadek Brilianta Prawira Arta). Kerjakan task T10 (FR-10) HANYA di lib/features/explore/.
+Saya Anggota 2 (Kadek Brillianta Prawira Arta). Kerjakan task T10 (FR-10) HANYA di lib/features/explore/.
 
 Yang wajib dibuat di T10:
 1. Buat lib/features/explore/data/explore_cache_service.dart menggunakan shared_preferences dengan key tetap 'rupaka_explore_cache_v1'.

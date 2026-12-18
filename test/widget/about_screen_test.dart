@@ -36,7 +36,7 @@ void main() {
 
     final members = [
       ('Rendi Wija Kusuma', '2415051045'),
-      ('I Kadek Brilianta Prawira Arta', '2415052013'),
+      ('Kadek Brillianta Prawira Arta', '2415052013'),
       ('Ni Komang Tri Lindyasari', '2415051017'),
       ('Gena Anggarani', '2415051038'),
       ('I Ketut Alit Junaedi Wardana', '2415051050'),

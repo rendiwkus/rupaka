@@ -39,7 +39,7 @@ Setiap kebutuhan fungsional dipetakan **1-ke-1** dengan Task `T01`–`T25` di `d
 | **FR-04** | Profil Pengguna, Unggah QRIS & Toggle Tema | Edit `full_name`, `username`, `bio`, `city`, foto avatar, gambar QRIS (via `image_picker`), toggle Light/Dark Mode | Unggah avatar ke `rupaka-media/avatars/{uid}/` dan QRIS ke `rupaka-media/qris/{uid}/` (maks 5 MB, JPG/PNG). Simpan URL ke `profiles`. Toggle tema mengubah `ThemeMode` secara instan dan menyimpan ke `shared_preferences`. | Profil terbarui di database; status *"QRIS Terpasang"* tampil di profil; tema Light/Dark langsung berubah di seluruh layar. |
 | **FR-05** | Halaman About Tim & Rilis APK | Tap menu *Tentang Rupaka* di Profil | Menampilkan deskripsi singkat Rupaka, versi aplikasi, dan daftar lengkap 5 anggota tim beserta NIM & peran. Build rilis memakai `--dart-define-from-file=env.json`. | Informasi 5 anggota tampil rapi; file `app-release.apk` terbentuk tanpa error. |
 
-### 2.2. Modul 2 — Galeri Explore, Pencarian, Filter, GPS & Cache Offline (`Anggota 2 — I Kadek Brilianta Prawira Arta`)
+### 2.2. Modul 2 — Galeri Explore, Pencarian, Filter, GPS & Cache Offline (`Anggota 2 — Kadek Brillianta Prawira Arta`)
 
 | ID | Kebutuhan Fungsional | Input | Proses & Aturan Validasi | Output yang Diharapkan |
 |---|---|---|---|---|
@@ -129,7 +129,7 @@ Setiap kebutuhan fungsional dipetakan **1-ke-1** dengan Task `T01`–`T25` di `d
 | Modul | Pemilik | Kebutuhan Fungsional | Task ID |
 |---|---|---|---|
 | Fondasi, Auth, Navigasi, Profil QRIS, Tema & About | Rendi Wija Kusuma (`2415051045`) | `FR-01` – `FR-05` | `T01` – `T05` |
-| Explore, Search, Filter, GPS & Cache Offline | I Kadek Brilianta Prawira Arta (`2415052013`) | `FR-06` – `FR-10` | `T06` – `T10` |
+| Explore, Search, Filter, GPS & Cache Offline | Kadek Brillianta Prawira Arta (`2415052013`) | `FR-06` – `FR-10` | `T06` – `T10` |
 | Publish, Upload Gambar/File Asli, GPS, Draf & Karyaku | Ni Komang Tri Lindyasari (`2415051017`) | `FR-11` – `FR-15` | `T11` – `T15` |
 | Detail Watermark, Lisensi, Klaim Gratis, Checkout & Notifikasi | Gena Anggarani (`2415051038`) | `FR-16` – `FR-20` | `T16` – `T20` |
 | Pesanan Masuk, Verifikasi Auto Sold Out, Koleksi RLS, Sertifikat & Review | I Ketut Alit Junaedi Wardana (`2415051050`) | `FR-21` – `FR-25` | `T21` – `T25` |

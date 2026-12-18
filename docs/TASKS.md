@@ -70,7 +70,7 @@ flowchart LR
 
 ---
 
-### Anggota 2 — **I Kadek Brilianta Prawira Arta** (`2415052013`)
+### Anggota 2 — **Kadek Brillianta Prawira Arta** (`2415052013`)
 **Folder Kepemilikan:** `lib/features/explore/`
 
 - [x] **T06** *(FR-06)* — Implementasi `ExploreRepository` (query `artworks` `active`/`sold_out` + join `profiles` + Signed URL pratinjau) dan `ExploreProvider`.
@@ -141,8 +141,8 @@ Setiap anggota cukup mengganti `[TXX]` lalu menyalin prompt sesuai perannya ke A
 ### Prompt Anggota 1 (Rendi Wija Kusuma — `T01`–`T05`)
 > Baca `AGENTS.md`, `docs/PRD.md`, `docs/SRS.md`, `docs/SDD.md`, `docs/UI_UX_FLOW.md`, dan `docs/TASKS.md`. Saya Anggota 1 (Rendi Wija Kusuma). Kerjakan task `[TXX]` hanya di folder kepemilikan saya (`lib/core/`, `lib/models/`, `lib/features/auth_profile/`, `supabase/`, `lib/main.dart`, `pubspec.yaml`). Ikuti pola `Screen → Provider → Repository`, token warna Light & Dark Mode, Welcome Marquee, Login Email + 2 tombol logo bulat Google & Facebook (tanpa Apple), trigger `on_auth_user_created`, dan Shared UI & Motion Kit. Setelah selesai, jalankan `flutter analyze` dan ringkas hasil untuk `docs/ai-log/anggota-1.md`.
 
-### Prompt Anggota 2 (I Kadek Brilianta Prawira Arta — `T06`–`T10`)
-> Baca `AGENTS.md`, `docs/PRD.md`, `docs/SRS.md`, `docs/SDD.md`, `docs/UI_UX_FLOW.md`, dan `docs/TASKS.md`. Saya Anggota 2 (I Kadek Brilianta Prawira Arta). Kerjakan task `[TXX]` hanya di `lib/features/explore/`. Gunakan model dari `lib/models/`, service dari `lib/core/services/`, dan token tema Light/Dark lewat `Theme.of(context)` tanpa warna hex hardcode. Pastikan 4 state UI (`Loading`, `Empty`, `Error`, `OfflineBanner`) berfungsi. Jalankan `flutter analyze` dan siapkan catatan untuk `docs/ai-log/anggota-2.md`.
+### Prompt Anggota 2 (Kadek Brillianta Prawira Arta — `T06`–`T10`)
+> Baca `AGENTS.md`, `docs/PRD.md`, `docs/SRS.md`, `docs/SDD.md`, `docs/UI_UX_FLOW.md`, dan `docs/TASKS.md`. Saya Anggota 2 (Kadek Brillianta Prawira Arta). Kerjakan task `[TXX]` hanya di `lib/features/explore/`. Gunakan model dari `lib/models/`, service dari `lib/core/services/`, dan token tema Light/Dark lewat `Theme.of(context)` tanpa warna hex hardcode. Pastikan 4 state UI (`Loading`, `Empty`, `Error`, `OfflineBanner`) berfungsi. Jalankan `flutter analyze` dan siapkan catatan untuk `docs/ai-log/anggota-2.md`.
 
 ### Prompt Anggota 3 (Ni Komang Tri Lindyasari — `T11`–`T15`)
 > Baca `AGENTS.md`, `docs/PRD.md`, `docs/SRS.md`, `docs/SDD.md`, `docs/UI_UX_FLOW.md`, dan `docs/TASKS.md`. Saya Anggota 3 (Ni Komang Tri Lindyasari). Kerjakan task `[TXX]` hanya di `lib/features/publish/`. Pastikan pratinjau memakai `image_picker` (≤ 5 MB), file asli memakai `file_picker` (`PNG/JPG/PDF/ZIP`, ≤ 25 MB), harga otomatis `0` saat `personal`, draf memakai key `rupaka_publish_draft_v1`, dan UI mendukung Light/Dark Mode. Jalankan `flutter analyze` dan siapkan catatan untuk `docs/ai-log/anggota-3.md`.

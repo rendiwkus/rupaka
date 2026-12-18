@@ -1,6 +1,6 @@
 # AI Collaboration Log — Anggota 2
 
-- **Nama:** Kadek Brilianta Prawira Arta
+- **Nama:** Kadek Brillianta Prawira Arta
 - **NIM:** `2415052013`
 - **Peran:** Explore, Pencarian, Filter Kategori/Lisensi, GPS Terdekat & Cache Offline
 - **Daftar Task:** T06–T10
