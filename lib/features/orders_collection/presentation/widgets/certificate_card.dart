@@ -12,6 +12,7 @@ import '../../../../core/widgets/rupaka_overlays.dart';
 import '../../../../core/widgets/rupaka_shimmer.dart';
 import '../../../auth_profile/presentation/widgets/rupaka_brand_mark.dart';
 import '../../data/collection_repository.dart';
+import 'license_qr_code.dart';
 
 /// Kartu Sertifikat Lisensi bergaya editorial dengan border tipis ganda,
 /// logo resmi Rupaka, kode lisensi `JetBrains Mono`, dan tombol salin `Salin -> Disalin` (T24).
@@ -284,9 +285,35 @@ class _CertificateCardState extends State<CertificateCard> {
               const SizedBox(height: 18),
               _CertificateField(
                 label: 'Judul Karya',
-                child: Text(
-                  cert.artworkTitle,
-                  style: textTheme.titleMedium,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      cert.artworkTitle,
+                      style: textTheme.titleMedium,
+                    ),
+                    if (cert.isArtworkArchived) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.archive_outlined,
+                            size: 14,
+                            color: colors.textSecondary,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              'Diarsipkan oleh kreator (hak akses Anda tetap aktif)',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ),
               Divider(color: colors.border),
@@ -335,6 +362,40 @@ class _CertificateCardState extends State<CertificateCard> {
               ),
               const SizedBox(height: 8),
               Divider(color: colors.border),
+              if (canCopy) ...[
+                const SizedBox(height: 16),
+                Column(
+                  children: [
+                    Text(
+                      'QR Verifikasi Lisensi',
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    LicenseQrCode(
+                      data: CollectionRepository.buildVerificationUrl(
+                        cert.licenseCode,
+                      ),
+                      licenseCode: cert.licenseCode,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      CollectionRepository.buildVerificationUrl(
+                        cert.licenseCode,
+                      ).replaceFirst('https://', ''),
+                      textAlign: TextAlign.center,
+                      style: AppTheme.monoStyle(
+                        context,
+                        fontSize: 11,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Divider(color: colors.border),
+              ],
               const SizedBox(height: 12),
               Row(
                 children: [

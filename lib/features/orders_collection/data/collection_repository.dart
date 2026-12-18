@@ -22,6 +22,7 @@ class OfflineCertificate {
     this.verifiedAt,
     this.previewSignedUrl,
     this.artworkId,
+    this.artworkStatus,
     this.buyerId,
     this.creatorId,
   });
@@ -35,12 +36,14 @@ class OfflineCertificate {
   final DateTime? verifiedAt;
   final String? previewSignedUrl;
 
-  // Field opsional tambahan untuk menjaga pemisahan cache antar-akun & relasi order.
+  // Field opsional tambahan untuk menjaga pemisahan cache antar-akun & status karya.
   final String? artworkId;
+  final String? artworkStatus;
   final String? buyerId;
   final String? creatorId;
 
   LicenseType get licenseEnum => LicenseType.fromValue(licenseType);
+  bool get isArtworkArchived => artworkStatus == ArtworkStatus.archived.value;
 
   factory OfflineCertificate.fromOrder(
     OrderModel order, {
@@ -66,6 +69,7 @@ class OfflineCertificate {
       verifiedAt: order.verifiedAt ?? order.createdAt,
       previewSignedUrl: order.previewSignedUrl,
       artworkId: order.artworkId.isNotEmpty ? order.artworkId : null,
+      artworkStatus: order.artworkStatus,
       buyerId: order.buyerId.isNotEmpty ? order.buyerId : null,
       creatorId: order.creatorId.isNotEmpty ? order.creatorId : null,
     );
@@ -86,6 +90,7 @@ class OfflineCertificate {
           : null,
       previewSignedUrl: json['previewSignedUrl'] as String?,
       artworkId: json['artworkId'] as String?,
+      artworkStatus: json['artworkStatus'] as String?,
       buyerId: json['buyerId'] as String?,
       creatorId: json['creatorId'] as String?,
     );
@@ -102,6 +107,7 @@ class OfflineCertificate {
       'verifiedAt': verifiedAt?.toIso8601String(),
       'previewSignedUrl': previewSignedUrl,
       if (artworkId != null) 'artworkId': artworkId,
+      if (artworkStatus != null) 'artworkStatus': artworkStatus,
       if (buyerId != null) 'buyerId': buyerId,
       if (creatorId != null) 'creatorId': creatorId,
     };
@@ -119,6 +125,7 @@ class OfflineCertificate {
       verifiedAt: verifiedAt,
       artworkTitle: artworkTitle,
       artworkLicenseType: licenseType,
+      artworkStatus: artworkStatus,
       creatorName: creatorName,
       buyerName: buyerName,
       previewSignedUrl: previewSignedUrl,
@@ -134,10 +141,56 @@ class OfflineCertificate {
   }
 }
 
-/// Repository Koleksi Saya (RLS `artwork_assets` + Signed URL 60 detik)
-/// serta cache Sertifikat Lisensi Offline (T23–T24).
+/// Hasil verifikasi publik kode lisensi dari RPC `verify_license_code` (U06).
+class LicenseVerificationResult {
+  const LicenseVerificationResult({
+    required this.isValid,
+    required this.licenseCode,
+    this.artworkTitle,
+    this.licenseType,
+    this.creatorName,
+    this.buyerMaskedName,
+    this.verifiedAt,
+  });
+
+  final bool isValid;
+  final String licenseCode;
+  final String? artworkTitle;
+  final String? licenseType;
+  final String? creatorName;
+  final String? buyerMaskedName;
+  final DateTime? verifiedAt;
+
+  LicenseType? get licenseEnum =>
+      licenseType != null ? LicenseType.fromValue(licenseType) : null;
+
+  factory LicenseVerificationResult.fromJson(Map<String, dynamic> json) {
+    final rawVerified = json['verified_at']?.toString();
+    return LicenseVerificationResult(
+      isValid: json['is_valid'] == true,
+      licenseCode: (json['license_code'] ?? '').toString(),
+      artworkTitle: json['artwork_title'] as String?,
+      licenseType: json['license_type'] as String?,
+      creatorName: json['creator_name'] as String?,
+      buyerMaskedName: json['buyer_masked_name'] as String?,
+      verifiedAt: rawVerified != null && rawVerified.isNotEmpty
+          ? DateTime.tryParse(rawVerified)
+          : null,
+    );
+  }
+}
+
+/// Repository Koleksi Saya (RLS `artwork_assets` + Signed URL 60 detik),
+/// cache Sertifikat Lisensi Offline (T23–T24), serta verifikasi keaslian RPC (U06).
 class CollectionRepository {
   const CollectionRepository();
+
+  static const String verifyBaseUrl = 'https://verify.rupaka.id';
+
+  static String buildVerificationUrl(String licenseCode) {
+    final clean = licenseCode.trim().toUpperCase();
+    return '$verifyBaseUrl/${Uri.encodeComponent(clean)}';
+  }
 
   /// Mengambil daftar pesanan berstatus `approved` milik pembeli beserta
   /// metadata karya, kreator, pembeli, dan Signed URL pratinjau.
@@ -241,6 +294,37 @@ class CollectionRepository {
     } catch (_) {
       return const [];
     }
+  }
+
+  /// Memverifikasi keaslian kode lisensi `RPK-YYYY-XXXXXX` ke server melalui
+  /// RPC publik `verify_license_code` tanpa mengekspos PII pembeli (U06).
+  Future<LicenseVerificationResult> verifyLicenseCode(
+    String licenseCode,
+  ) async {
+    final clean = licenseCode.trim().toUpperCase();
+    if (clean.isEmpty || clean == '-') {
+      return LicenseVerificationResult(isValid: false, licenseCode: clean);
+    }
+
+    final response = await SupabaseConfig.client.rpc<dynamic>(
+      'verify_license_code',
+      params: {'p_license_code': clean},
+    );
+
+    if (response is List) {
+      if (response.isEmpty || response.first is! Map) {
+        return LicenseVerificationResult(isValid: false, licenseCode: clean);
+      }
+      return LicenseVerificationResult.fromJson(
+        Map<String, dynamic>.from(response.first as Map),
+      );
+    }
+    if (response is Map) {
+      return LicenseVerificationResult.fromJson(
+        Map<String, dynamic>.from(response),
+      );
+    }
+    throw StateError('Respon server tidak valid saat memverifikasi lisensi.');
   }
 
   bool isOfflineError(Object error) => isLikelyOfflineError(error);

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verifikasi Lisensi — Rupaka</title>
+    <style>
+      :root {
+        --bg: #fff6c0;
+        --surface: #fffbe0;
+        --surface-alt: #f5ecaf;
+        --text: #16241a;
+        --muted: #46574b;
+        --border: #cfc48a;
+        --primary: #2f6b3f;
+        --on-primary: #ffffff;
+        --ok-bg: #e3f1e5;
+        --ok-text: #1e4d2b;
+        --err-bg: #fae6e6;
+        --err-text: #8c2323;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111813;
+          --surface: #18221b;
+          --surface-alt: #1f2c23;
+          --text: #f0f2e8;
+          --muted: #a6b2a8;
+          --border: #2e3e33;
+          --primary: #7fb77e;
+          --on-primary: #102014;
+          --ok-bg: #1b3121;
+          --ok-text: #9fd39e;
+          --err-bg: #361d1d;
+          --err-text: #f2a2a2;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px 16px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Archivo", system-ui, -apple-system, sans-serif;
+        line-height: 1.5;
+      }
+      main {
+        width: 100%;
+        max-width: 520px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-family: "Space Grotesk", system-ui, sans-serif;
+        font-size: 1.5rem;
+        letter-spacing: -0.02em;
+      }
+      .subtitle {
+        margin: 0 0 20px;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      form {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      input {
+        flex: 1 1 220px;
+        min-height: 48px;
+        padding: 0 14px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface-alt);
+        color: var(--text);
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.98rem;
+        text-transform: uppercase;
+      }
+      button {
+        min-height: 48px;
+        padding: 0 20px;
+        border: 1px solid var(--primary);
+        border-radius: 10px;
+        background: var(--primary);
+        color: var(--on-primary);
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+      button:disabled { opacity: 0.6; cursor: wait; }
+      #status {
+        margin-top: 18px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        font-size: 0.92rem;
+        display: none;
+      }
+      #status.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-text); }
+      #status.err { display: block; background: var(--err-bg); color: var(--err-text); border-color: var(--err-text); }
+      #status.info { display: block; color: var(--muted); }
+      dl {
+        margin: 16px 0 0;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+        display: none;
+        grid-template-columns: auto 1fr;
+        gap: 8px 16px;
+        font-size: 0.92rem;
+      }
+      dl.visible { display: grid; }
+      dt { color: var(--muted); }
+      dd { margin: 0; font-weight: 500; word-break: break-word; }
+      dd.mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+      footer {
+        margin-top: 20px;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+    </style>
+    <script src="./config.js" onerror="window.__RUPAKA_CONFIG_MISSING=true"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Verifikasi Kode Lisensi</h1>
+      <p class="subtitle">
+        Periksa keaslian sertifikat karya digital Rupaka secara langsung tanpa membocorkan data pribadi pembeli.
+      </p>
+      <form id="verify-form" novalidate>
+        <label for="code-input">Kode Lisensi</label>
+        <input
+          id="code-input"
+          name="code"
+          type="text"
+          autocomplete="off"
+          placeholder="RPK-2026-A7K9M2"
+          maxlength="20"
+          required
+        />
+        <button id="submit-btn" type="submit">Verifikasi</button>
+      </form>
+      <div id="status" role="status" aria-live="polite"></div>
+      <dl id="result">
+        <dt>Kode Lisensi</dt><dd id="r-code" class="mono"></dd>
+        <dt>Judul Karya</dt><dd id="r-title"></dd>
+        <dt>Jenis Lisensi</dt><dd id="r-license"></dd>
+        <dt>Kreator</dt><dd id="r-creator"></dd>
+        <dt>Pembeli</dt><dd id="r-buyer"></dd>
+        <dt>Diverifikasi</dt><dd id="r-date"></dd>
+      </dl>
+      <footer>Rupaka — Karya nyata. Lisensi jelas.</footer>
+    </main>
+    <script>
+      (function () {
+        const CODE_RE = /^RPK-[0-9]{4}-[A-HJ-NP-Z2-9]{6}$/;
+        const LICENSE_LABELS = {
+          personal: "Personal (Gratis)",
+          commercial: "Komersial",
+          exclusive: "Eksklusif (1x Jual)",
+        };
+
+        const form = document.getElementById("verify-form");
+        const input = document.getElementById("code-input");
+        const btn = document.getElementById("submit-btn");
+        const statusEl = document.getElementById("status");
+        const resultEl = document.getElementById("result");
+
+        function setStatus(kind, message) {
+          statusEl.className = kind;
+          statusEl.textContent = message;
+        }
+
+        function clearResult() {
+          resultEl.classList.remove("visible");
+        }
+
+        function formatDate(iso) {
+          if (!iso) return "-";
+          const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return "-";
+          return new Intl.DateTimeFormat("id-ID", {
+            dateStyle: "long",
+            timeStyle: "short",
+          }).format(d);
+        }
+
+        function readConfig() {
+          const cfg = window.RUPAKA_CONFIG || {};
+          const url = String(cfg.supabaseUrl || "").trim().replace(/\/+$/, "");
+          const key = String(cfg.supabaseAnonKey || "").trim();
+          if (!url || !key || url.includes("your-project-id") || key.includes("your-supabase")) {
+            return null;
+          }
+          return { url, key };
+        }
+
+        async function verifyCode(rawCode) {
+          clearResult();
+          const code = String(rawCode || "").trim().toUpperCase();
+          input.value = code;
+
+          if (!CODE_RE.test(code)) {
+            setStatus("err", "Format kode lisensi tidak valid. Contoh: RPK-2026-A7K9M2.");
+            return;
+          }
+
+          const cfg = readConfig();
+          if (!cfg) {
+            setStatus("err", "Konfigurasi server belum tersedia. Salin config.example.js ke config.js.");
+            return;
+          }
+
+          btn.disabled = true;
+          setStatus("info", "Memeriksa keaslian kode lisensi...");
+          try {
+            const res = await fetch(cfg.url + "/rest/v1/rpc/verify_license_code", {
+              method: "POST",
+              headers: {
+                apikey: cfg.key,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ p_license_code: code }),
+            });
+            if (!res.ok) {
+              setStatus("err", "Gagal menghubungi layanan verifikasi (HTTP " + res.status + ").");
+              return;
+            }
+            const data = await res.json();
+            const row = Array.isArray(data) ? data[0] : data;
+            if (!row || row.is_valid !== true) {
+              setStatus("err", "Kode lisensi tidak valid atau belum disetujui.");
+              return;
+            }
+
+            setStatus("ok", "Sertifikat lisensi valid dan tercatat resmi di Rupaka.");
+            document.getElementById("r-code").textContent = row.license_code || code;
+            document.getElementById("r-title").textContent = row.artwork_title || "-";
+            document.getElementById("r-license").textContent =
+              LICENSE_LABELS[row.license_type] || row.license_type || "-";
+            document.getElementById("r-creator").textContent = row.creator_name || "-";
+            document.getElementById("r-buyer").textContent = row.buyer_masked_name || "-";
+            document.getElementById("r-date").textContent = formatDate(row.verified_at);
+            resultEl.classList.add("visible");
+          } catch (_) {
+            setStatus("err", "Tidak dapat terhubung ke server. Periksa koneksi internet Anda.");
+          } finally {
+            btn.disabled = false;
+          }
+        }
+
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          verifyCode(input.value);
+        });
+
+        const queryCode = new URLSearchParams(window.location.search).get("code");
+        const pathSegment = window.location.pathname.replace(/^\/+|\/+$/g, "").split("/").pop();
+        const initial = queryCode || (pathSegment && CODE_RE.test(pathSegment.toUpperCase()) ? pathSegment : "");
+        if (initial) {
+          verifyCode(initial);
+        }
+      })();
+    </script>
+  </body>
+</html>

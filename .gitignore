@@ -49,6 +49,7 @@ app.*.map.json
 
 # Environment & secrets (never commit API keys or local secrets)
 env.json
+verify_web/config.js
 .env
 .env.*
 !.env.example

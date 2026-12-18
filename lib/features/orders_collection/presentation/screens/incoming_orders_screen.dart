@@ -12,6 +12,7 @@ import '../../../../core/widgets/rupaka_shimmer.dart';
 import '../../../../core/widgets/rupaka_state_views.dart';
 import '../../../../models/order_model.dart';
 import '../../../auth_profile/presentation/providers/auth_provider.dart';
+import '../../data/orders_collection_helpers.dart';
 import '../providers/incoming_orders_provider.dart';
 import '../widgets/order_verification_card.dart';
 
@@ -131,8 +132,8 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
         context: context,
         title: 'Tolak Pesanan?',
         message:
-            'Berikan alasan penolakan yang jelas untuk pembeli (minimal '
-            '${AppConstants.minRejectionReasonLength} karakter).',
+            'Berikan alasan penolakan yang jelas untuk pembeli ('
+            '${AppConstants.minRejectionReasonLength}–$maxRejectionReasonLength karakter).',
         confirmLabel: 'Tolak',
         cancelLabel: 'Batal',
         isDestructive: true,
@@ -145,6 +146,7 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
               controller: controller,
               minLines: 2,
               maxLines: 3,
+              maxLength: maxRejectionReasonLength,
               textInputAction: TextInputAction.done,
               decoration: const InputDecoration(
                 hintText: 'Contoh: Nominal transfer tidak sesuai harga karya.',
@@ -156,6 +158,9 @@ class _IncomingOrdersScreenState extends State<IncomingOrdersScreen> {
                 }
                 if (trimmed.length < AppConstants.minRejectionReasonLength) {
                   return 'Minimal ${AppConstants.minRejectionReasonLength} karakter.';
+                }
+                if (trimmed.length > maxRejectionReasonLength) {
+                  return 'Maksimal $maxRejectionReasonLength karakter.';
                 }
                 return null;
               },

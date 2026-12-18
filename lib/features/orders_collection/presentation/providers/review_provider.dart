@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../models/review_model.dart';
+import '../../data/orders_collection_helpers.dart';
 import '../../data/review_repository.dart';
 
 /// State management Verified Review untuk pembeli dengan pesanan `approved` (T25).
@@ -26,6 +27,15 @@ class ReviewProvider extends ChangeNotifier {
   void clearError() {
     if (_errorMessage == null) return;
     _errorMessage = null;
+    _safeNotify();
+  }
+
+  /// Menghapus seluruh state privat dari memori saat pengguna logout/ganti akun (SEC-13).
+  void clearState() {
+    _reviewedOrderIds.clear();
+    _isSubmitting = false;
+    _errorMessage = null;
+    _lastBuyerId = null;
     _safeNotify();
   }
 
@@ -80,6 +90,12 @@ class ReviewProvider extends ChangeNotifier {
     if (trimmed.length < AppConstants.minReviewCommentLength) {
       _errorMessage = 'Komentar ulasan wajib diisi minimal '
           '${AppConstants.minReviewCommentLength} karakter.';
+      _safeNotify();
+      return null;
+    }
+    if (trimmed.length > maxReviewCommentLength) {
+      _errorMessage =
+          'Komentar ulasan maksimal $maxReviewCommentLength karakter.';
       _safeNotify();
       return null;
     }

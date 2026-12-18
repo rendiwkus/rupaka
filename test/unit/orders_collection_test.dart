@@ -6,11 +6,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:project_uas_pemrograman_mobile/core/constants/app_constants.dart';
 import 'package:project_uas_pemrograman_mobile/features/orders_collection/data/collection_repository.dart';
+import 'package:project_uas_pemrograman_mobile/features/orders_collection/data/orders_collection_helpers.dart';
 import 'package:project_uas_pemrograman_mobile/features/orders_collection/data/orders_repository.dart';
 import 'package:project_uas_pemrograman_mobile/features/orders_collection/data/review_repository.dart';
 import 'package:project_uas_pemrograman_mobile/features/orders_collection/presentation/providers/collection_provider.dart';
 import 'package:project_uas_pemrograman_mobile/features/orders_collection/presentation/providers/incoming_orders_provider.dart';
 import 'package:project_uas_pemrograman_mobile/features/orders_collection/presentation/providers/review_provider.dart';
+import 'package:project_uas_pemrograman_mobile/features/orders_collection/presentation/widgets/license_qr_code.dart';
 import 'package:project_uas_pemrograman_mobile/models/order_model.dart';
 import 'package:project_uas_pemrograman_mobile/models/review_model.dart';
 
@@ -68,6 +70,9 @@ class _FakeCollectionRepository extends CollectionRepository {
 
   List<OrderModel> orders;
   Object? fetchError;
+  LicenseVerificationResult? verifyResult;
+  Object? verifyError;
+  String? lastVerifiedCode;
   final String downloadUrl =
       'https://example.supabase.co/signed/asset.zip?token=abc';
 
@@ -80,6 +85,16 @@ class _FakeCollectionRepository extends CollectionRepository {
   @override
   Future<String> getSecureDownloadUrl(String artworkId) async {
     return downloadUrl;
+  }
+
+  @override
+  Future<LicenseVerificationResult> verifyLicenseCode(
+    String licenseCode,
+  ) async {
+    lastVerifiedCode = licenseCode;
+    if (verifyError != null) throw verifyError!;
+    return verifyResult ??
+        LicenseVerificationResult(isValid: false, licenseCode: licenseCode);
   }
 }
 
@@ -393,6 +408,149 @@ void main() {
       expect(provider.errorMessage, contains('sudah pernah'));
 
       provider.dispose();
+    });
+  });
+
+  group('U06 Hardening: Verify License, Archived Cache, QR & Error Mapping',
+      () {
+    test('QrMatrix generates valid ISO/IEC 18004 Version 4-L with zero RS syndromes',
+        () {
+      expect(QrMatrix.computeFormatBits(0), 0x77C4);
+      expect(QrMatrix.encodeVersion4L(''), isNull);
+      expect(QrMatrix.encodeVersion4L('x' * 79), isNull);
+
+      final url = CollectionRepository.buildVerificationUrl('rpk-2026-a7k9m2');
+      expect(url, 'https://verify.rupaka.id/RPK-2026-A7K9M2');
+
+      final matrix = QrMatrix.encodeVersion4L(url);
+      expect(matrix, isNotNull);
+      expect(matrix!.size, 33);
+      expect(matrix.codewords.length, 100);
+
+      // Verifikasi pola finder, alignment (26,26), dark module (25,8), dan timing
+      expect(matrix.isDark(3, 3), isTrue);
+      expect(matrix.isDark(3, 29), isTrue);
+      expect(matrix.isDark(29, 3), isTrue);
+      expect(matrix.isDark(26, 26), isTrue);
+      expect(matrix.isDark(25, 8), isTrue);
+      expect(matrix.isDark(6, 8), isTrue);
+      expect(matrix.isDark(6, 9), isFalse);
+
+      // Verifikasi 20 sindrom Reed-Solomon GF(256) bernilai 0
+      var root = 1;
+      for (var k = 0; k < QrMatrix.ecCodewords; k++) {
+        var acc = 0;
+        for (final cw in matrix.codewords) {
+          acc = QrMatrix.gfMul(acc, root) ^ cw;
+        }
+        expect(acc, 0, reason: 'Syndrom RS root alpha^$k harus 0');
+        root = QrMatrix.gfMul(root, 0x02);
+      }
+
+      // Decode ulang payload byte mode dari codeword
+      final cw = matrix.codewords;
+      final mode = cw[0] >> 4;
+      final length = ((cw[0] & 0x0F) << 4) | (cw[1] >> 4);
+      expect(mode, 0x4);
+      expect(length, url.length);
+      final decoded = <int>[];
+      for (var i = 0; i < length; i++) {
+        decoded.add(((cw[i + 1] & 0x0F) << 4) | (cw[i + 2] >> 4));
+      }
+      expect(utf8.decode(decoded), url);
+    });
+
+    test('verifies license code, preserves archived status & clears provider state',
+        () async {
+      final repo = _FakeCollectionRepository()
+        ..verifyResult = LicenseVerificationResult.fromJson({
+          'is_valid': true,
+          'license_code': 'RPK-2026-A7K9M2',
+          'artwork_title': 'Ilustrasi Arsip',
+          'license_type': 'commercial',
+          'creator_name': 'Rendi',
+          'buyer_masked_name': 'A**t',
+          'verified_at': '2026-12-18T07:00:00.000Z',
+        });
+
+      final collection = CollectionProvider(repository: repo);
+      final verified = await collection.verifyLicenseCode('RPK-2026-A7K9M2');
+      expect(verified?.isValid, isTrue);
+      expect(verified?.buyerMaskedName, 'A**t');
+      expect(repo.lastVerifiedCode, 'RPK-2026-A7K9M2');
+
+      repo.verifyError = Exception('SocketException: Failed host lookup');
+      final failed = await collection.verifyLicenseCode('RPK-2026-A7K9M2');
+      expect(failed, isNull);
+      expect(collection.verificationError, contains('koneksi internet'));
+
+      final archivedCert = OfflineCertificate.fromOrder(
+        const OrderModel(
+          id: 'ord-arc',
+          artworkId: 'art-arc',
+          buyerId: 'buyer-1',
+          creatorId: 'creator-1',
+          amount: 50000,
+          status: 'approved',
+          licenseCode: 'RPK-2026-ARC123',
+          artworkTitle: 'Karya Lama',
+          artworkStatus: 'archived',
+        ),
+      );
+      expect(archivedCert.isArtworkArchived, isTrue);
+      final restored = OfflineCertificate.fromJson(archivedCert.toJson());
+      expect(restored.isArtworkArchived, isTrue);
+      expect(restored.toOrderModel(buyerId: 'buyer-1').artworkStatus, 'archived');
+
+      // clearState reset seluruh provider (SEC-13)
+      collection.clearState();
+      expect(collection.items, isEmpty);
+      expect(collection.verificationResult, isNull);
+      expect(collection.verificationError, isNull);
+
+      final ordersProvider = IncomingOrdersProvider(
+        repository: _FakeOrdersRepository(initialOrders: const []),
+      );
+      final tooLong = await ordersProvider.rejectOrder('ord-1', 'a' * 501);
+      expect(tooLong, isNull);
+      expect(ordersProvider.actionErrorMessage, contains('maksimal 500'));
+      ordersProvider.clearState();
+      expect(ordersProvider.actionErrorMessage, isNull);
+
+      final reviewProvider = ReviewProvider(repository: _FakeReviewRepository());
+      final tooLongComment = await reviewProvider.submitReview(
+        artworkId: 'a',
+        orderId: 'o',
+        buyerId: 'b',
+        rating: 5,
+        comment: 'x' * 1001,
+      );
+      expect(tooLongComment, isNull);
+      expect(reviewProvider.errorMessage, contains('maksimal 1000'));
+      reviewProvider.clearState();
+      expect(reviewProvider.errorMessage, isNull);
+
+      expect(
+        mapSupabaseFeatureError(
+          const PostgrestException(message: 'deadlock', code: '40P01'),
+          fallback: 'err',
+        ),
+        contains('antrean transaksi'),
+      );
+      expect(
+        mapSupabaseFeatureError(
+          const PostgrestException(
+            message: 'violates reviews_comment_max_length',
+            code: '23514',
+          ),
+          fallback: 'err',
+        ),
+        contains('maksimal 1000'),
+      );
+
+      collection.dispose();
+      ordersProvider.dispose();
+      reviewProvider.dispose();
     });
   });
 }

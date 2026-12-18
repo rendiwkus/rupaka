@@ -5,3 +5,15 @@ project_id = "rupaka"
 
 [db]
 major_version = 17
+
+# Fase 2 (U08) Edge Functions — set secrets via `supabase secrets set`:
+# MIDTRANS_SERVER_KEY, XENDIT_CALLBACK_TOKEN, WEBHOOK_SECRET,
+# FCM_PROJECT_ID, FCM_ACCESS_TOKEN, RESEND_API_KEY, RESEND_FROM_EMAIL
+[functions.process-artwork-upload]
+verify_jwt = true
+
+[functions.payment-webhook]
+verify_jwt = false
+
+[functions.notify-order-event]
+verify_jwt = false

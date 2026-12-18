@@ -32,7 +32,7 @@ typedef PublishAssetPicker = Future<PublishMediaFile?> Function();
 /// Layar Tab 2: Form publikasi karya baru (FR-12).
 /// Mendukung unggah pratinjau (JPG/PNG <= 5 MB) & file asli (PNG/JPG/PDF/ZIP <= 25 MB)
 /// berbasis `Uint8List` agar kompatibel di Android dan Flutter Web.
-class PublishScreen extends StatelessWidget {
+class PublishScreen extends StatefulWidget {
   const PublishScreen({
     super.key,
     this.publishProvider,
@@ -49,49 +49,73 @@ class PublishScreen extends StatelessWidget {
   final DraftStorageService? draftStorageService;
 
   @override
+  State<PublishScreen> createState() => _PublishScreenState();
+}
+
+class _PublishScreenState extends State<PublishScreen> {
+  String? _lastUserId;
+
+  @override
   Widget build(BuildContext context) {
-    if (publishProvider != null) {
-      return ChangeNotifierProvider<PublishProvider>.value(
-        value: publishProvider!,
-        child: _PublishScreenBody(
-          previewPicker: previewPicker,
-          assetPicker: assetPicker,
-          locationService: locationService,
-          draftStorageService: draftStorageService,
-        ),
+    String? currentUserId;
+    try {
+      currentUserId = context.select<AuthProvider, String?>(
+        (auth) => auth.currentUser?.id,
       );
+    } on ProviderNotFoundException {
+      currentUserId = null;
     }
 
     PublishProvider? existingProvider;
-    try {
-      existingProvider = Provider.of<PublishProvider>(context, listen: false);
-    } on ProviderNotFoundException {
-      existingProvider = null;
+    if (widget.publishProvider == null) {
+      try {
+        existingProvider = Provider.of<PublishProvider>(context, listen: false);
+      } on ProviderNotFoundException {
+        existingProvider = null;
+      }
     }
 
-    if (existingProvider != null) {
-      return _PublishScreenBody(
-        previewPicker: previewPicker,
-        assetPicker: assetPicker,
-        locationService: locationService,
-        draftStorageService: draftStorageService,
+    final externalProvider = widget.publishProvider ?? existingProvider;
+    if (_lastUserId != null &&
+        _lastUserId != currentUserId &&
+        externalProvider != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        externalProvider.clearState();
+      });
+    }
+    _lastUserId = currentUserId;
+
+    final body = _PublishScreenBody(
+      key: ValueKey<String?>(currentUserId),
+      previewPicker: widget.previewPicker,
+      assetPicker: widget.assetPicker,
+      locationService: widget.locationService,
+      draftStorageService: widget.draftStorageService,
+    );
+
+    if (widget.publishProvider != null) {
+      return ChangeNotifierProvider<PublishProvider>.value(
+        value: widget.publishProvider!,
+        child: body,
       );
     }
 
+    if (existingProvider != null) {
+      return body;
+    }
+
     return ChangeNotifierProvider<PublishProvider>(
+      key: ValueKey<String?>(currentUserId),
       create: (_) => PublishProvider(),
-      child: _PublishScreenBody(
-        previewPicker: previewPicker,
-        assetPicker: assetPicker,
-        locationService: locationService,
-        draftStorageService: draftStorageService,
-      ),
+      child: body,
     );
   }
 }
 
 class _PublishScreenBody extends StatefulWidget {
   const _PublishScreenBody({
+    super.key,
     this.previewPicker,
     this.assetPicker,
     this.locationService,
@@ -710,6 +734,28 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
                 enabled: !isSubmitting,
                 onTap: _selectAssetFile,
               ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(
+                      Icons.info_outline_rounded,
+                      size: 16,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Karya vektor (.AI, .EPS, .SVG, .CDR) atau paket preset wajib dikemas dalam .ZIP atau diekspor sebagai Vector .PDF (maks. 25 MB).',
+                      key: const Key('vector-artwork-helper-text'),
+                      style: textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
               if (_showMediaErrors && _assetFile == null) ...[
                 const SizedBox(height: 6),
                 Text(
@@ -756,6 +802,7 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
               TextFormField(
                 controller: _descriptionController,
                 enabled: !isSubmitting,
+                maxLength: PublishRepository.maxDescriptionLength,
                 minLines: 3,
                 maxLines: 5,
                 style: textTheme.bodyMedium?.copyWith(color: colors.textPrimary),
@@ -768,6 +815,9 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
                   if (text.isEmpty) return 'Deskripsi karya wajib diisi.';
                   if (text.length < 10) {
                     return 'Deskripsi karya minimal 10 karakter.';
+                  }
+                  if (text.length > PublishRepository.maxDescriptionLength) {
+                    return 'Deskripsi karya maksimal 5.000 karakter.';
                   }
                   return null;
                 },
@@ -859,6 +909,9 @@ class _PublishScreenBodyState extends State<_PublishScreenBody> {
                   }
                   if (parsed < AppConstants.minPaidArtworkPrice) {
                     return 'Harga minimal Rp 1.000 untuk lisensi ${_licenseType.shortLabel}.';
+                  }
+                  if (parsed > PublishRepository.maxArtworkPrice) {
+                    return 'Harga karya maksimal Rp 100.000.000.';
                   }
                   return null;
                 },

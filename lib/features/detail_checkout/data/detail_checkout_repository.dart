@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -27,18 +28,24 @@ class ArtworkDetailBundle {
 /// Seluruh query Supabase, RPC `claim_free_artwork`, dan upload Storage `rupaka-media`
 /// diisolasi di kelas ini.
 class DetailCheckoutRepository {
-  const DetailCheckoutRepository();
+  const DetailCheckoutRepository({SupabaseClient? client})
+      : _clientOverride = client;
 
   static final Random _secureRandom = Random.secure();
 
+  final SupabaseClient? _clientOverride;
+
+  SupabaseClient get _client => _clientOverride ?? SupabaseConfig.client;
+
   String? get currentUserId {
+    if (_clientOverride != null) return _clientOverride.auth.currentUser?.id;
     if (!SupabaseConfig.isInitialized) return null;
     return SupabaseConfig.client.auth.currentUser?.id;
   }
 
   /// T16: Ambil detail `artworks` + `profiles` kreator + Signed URL pratinjau, avatar & QRIS.
   Future<ArtworkDetailBundle> fetchArtworkDetail(String artworkId) async {
-    final row = await SupabaseConfig.client
+    final row = await _client
         .from('artworks')
         .select(
           '*, profiles(full_name, username, avatar_url, city, qris_image_url)',
@@ -78,7 +85,7 @@ class DetailCheckoutRepository {
     String artworkId,
     String buyerId,
   ) async {
-    final rows = await SupabaseConfig.client
+    final rows = await _client
         .from('orders')
         .select()
         .eq('artwork_id', artworkId)
@@ -101,7 +108,7 @@ class DetailCheckoutRepository {
 
   /// T16 & T17: Ambil daftar ulasan pembeli terverifikasi + nama pembeli.
   Future<List<ReviewModel>> fetchArtworkReviews(String artworkId) async {
-    final rows = await SupabaseConfig.client
+    final rows = await _client
         .from('reviews')
         .select('*, profiles(full_name, username, avatar_url)')
         .eq('artwork_id', artworkId)
@@ -114,7 +121,7 @@ class DetailCheckoutRepository {
 
   /// T18: Klaim karya gratis (`personal`) WAJIB melalui RPC `claim_free_artwork`.
   Future<OrderModel> claimFreeArtwork(String artworkId) async {
-    final result = await SupabaseConfig.client.rpc<dynamic>(
+    final result = await _client.rpc<dynamic>(
       'claim_free_artwork',
       params: {'p_artwork_id': artworkId},
     );
@@ -138,7 +145,7 @@ class DetailCheckoutRepository {
     required String creatorId,
     required String excludeArtworkId,
   }) async {
-    final rows = await SupabaseConfig.client
+    final rows = await _client
         .from('artworks')
         .select(
           '*, profiles(full_name, username, avatar_url, city, qris_image_url)',
@@ -209,19 +216,20 @@ class DetailCheckoutRepository {
     final safeName = 'proof_${DateTime.now().millisecondsSinceEpoch}.$ext';
     final storagePath = '${AppConstants.paymentProofsFolder}/$orderId/$safeName';
 
-    final storage = SupabaseConfig.client.storage.from(
+    final storage = _client.storage.from(
       AppConstants.storageBucket,
     );
     await storage.upload(
       storagePath,
       proofImage,
       fileOptions: FileOptions(
+        upsert: false,
         contentType: ext == 'png' ? 'image/png' : 'image/jpeg',
       ),
     );
 
     try {
-      final inserted = await SupabaseConfig.client
+      final inserted = await _client
           .from('orders')
           .insert({
             'id': orderId,
@@ -254,17 +262,74 @@ class DetailCheckoutRepository {
       return error.message;
     }
     if (error is PostgrestException) {
+      final lower = error.message.toLowerCase();
+      if (error.code == '23505') {
+        if (lower.contains('idx_orders_unique_active_buyer') ||
+            lower.contains('orders')) {
+          return 'Anda sudah memiliki pesanan aktif atau sudah memiliki karya ini.';
+        }
+        return 'Pesanan ini sudah tercatat sebelumnya.';
+      }
+      if (error.code == '42501') {
+        return 'Pesanan ditolak. Pastikan karya masih aktif, kreator telah melengkapi QRIS, dan data pesanan sesuai.';
+      }
+      if (error.code == '40P01') {
+        return 'Terjadi antrean transaksi bersamaan. Silakan coba lagi.';
+      }
+      if (error.code == '22P02') {
+        return 'Format data yang dikirim tidak valid.';
+      }
+      if (error.code == '23514') {
+        if (lower.contains('orders_buyer_not_creator')) {
+          return 'Anda tidak dapat membeli karya Anda sendiri.';
+        }
+        if (lower.contains('orders_paid_requires_proof')) {
+          return 'Bukti pembayaran QRIS wajib diunggah.';
+        }
+        return 'Data pesanan tidak memenuhi aturan validasi server.';
+      }
       final msg = error.message.trim();
-      if (msg.isNotEmpty) return msg;
+      if (error.code == 'P0001' && msg.isNotEmpty) {
+        return msg;
+      }
       return 'Gagal memproses data di server. Coba lagi beberapa saat.';
     }
     if (error is StorageException) {
+      final lower = error.message.toLowerCase();
+      if (error.statusCode == '413' ||
+          lower.contains('payload too large') ||
+          lower.contains('exceeded') ||
+          lower.contains('maximum allowed size')) {
+        return 'Ukuran bukti pembayaran melebihi batas maksimal 5 MB.';
+      }
+      if (error.statusCode == '409' ||
+          lower.contains('already exists') ||
+          lower.contains('duplicate')) {
+        return 'Berkas bukti pembayaran sudah ada dan tidak dapat ditimpa. Silakan coba lagi.';
+      }
+      if (error.statusCode == '403' ||
+          lower.contains('row-level security') ||
+          lower.contains('unauthorized')) {
+        return 'Izin unggah bukti pembayaran ditolak. Pastikan sesi login aktif dan format gambar JPG/PNG.';
+      }
+      if (error.statusCode == '404') {
+        return 'Berkas media tidak ditemukan di penyimpanan.';
+      }
       return 'Gagal mengunggah atau memuat media dari server.';
+    }
+    if (error is TimeoutException || error is AuthRetryableFetchException) {
+      return 'Koneksi internet bermasalah. Periksa jaringan lalu coba lagi.';
     }
     final raw = error.toString().toLowerCase();
     if (raw.contains('socketexception') ||
         raw.contains('failed host lookup') ||
-        raw.contains('clientexception')) {
+        raw.contains('clientexception') ||
+        raw.contains('timeoutexception') ||
+        raw.contains('timed out') ||
+        raw.contains('network is unreachable') ||
+        raw.contains('connection refused') ||
+        raw.contains('connection reset') ||
+        raw.contains('connection closed')) {
       return 'Koneksi internet bermasalah. Periksa jaringan lalu coba lagi.';
     }
     return 'Terjadi kendala saat memproses permintaan. Silakan coba lagi.';
@@ -277,7 +342,7 @@ class DetailCheckoutRepository {
       return trimmed;
     }
     try {
-      return await SupabaseConfig.client.storage
+      return await _client.storage
           .from(AppConstants.storageBucket)
           .createSignedUrl(trimmed, expiresIn);
     } catch (_) {

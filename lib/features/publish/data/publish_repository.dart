@@ -45,6 +45,8 @@ class PublishRepository {
   static const String stepUploadingPreview = '1/3 Mengunggah pratinjau...';
   static const String stepUploadingAsset = '2/3 Mengunggah file asli...';
   static const String stepSavingCatalog = '3/3 Menyimpan katalog...';
+  static const int maxDescriptionLength = 5000;
+  static const int maxArtworkPrice = 100000000;
 
   static final Random _secureRandom = Random.secure();
 
@@ -54,7 +56,8 @@ class PublishRepository {
 
   /// Memvalidasi input, mengunggah pratinjau & file asli ke `rupaka-media`,
   /// lalu menyimpan ke `artworks` dan `artwork_assets`.
-  /// Jika insert `artwork_assets` gagal, baris `artworks` otomatis di-rollback.
+  /// Jika salah satu tahap gagal, baris `artworks` (jika sudah dibuat) dan berkas
+  /// yang terlanjur terunggah di `rupaka-media` otomatis di-rollback.
   Future<ArtworkModel> publishArtwork({
     required String creatorId,
     required String title,
@@ -89,6 +92,11 @@ class PublishRepository {
         'Deskripsi karya minimal 10 karakter.',
       );
     }
+    if (trimmedDescription.length > maxDescriptionLength) {
+      throw const PublishValidationException(
+        'Deskripsi karya maksimal 5.000 karakter.',
+      );
+    }
 
     if (licenseType == LicenseType.personal && price != 0) {
       throw const PublishValidationException(
@@ -98,6 +106,11 @@ class PublishRepository {
     if (licenseType.isPaid && price < AppConstants.minPaidArtworkPrice) {
       throw PublishValidationException(
         'Harga untuk lisensi ${licenseType.shortLabel} minimal Rp 1.000.',
+      );
+    }
+    if (licenseType.isPaid && price > maxArtworkPrice) {
+      throw const PublishValidationException(
+        'Harga karya maksimal Rp 100.000.000.',
       );
     }
 
@@ -136,80 +149,96 @@ class PublishRepository {
     final assetPath =
         '${AppConstants.assetsFolder}/$artworkId/$assetStorageName';
 
-    // Tahap 1: Upload pratinjau ke bucket 'rupaka-media'
-    onProgress?.call(0.33, stepUploadingPreview);
-    await _client.storage.from(AppConstants.storageBucket).uploadBinary(
-          previewPath,
-          preview.bytes,
-          fileOptions: FileOptions(
-            upsert: false,
-            contentType: _mimeTypeForExtension(previewExt),
-          ),
-        );
-
-    // Tahap 2: Upload file asli ke bucket 'rupaka-media'
-    onProgress?.call(0.66, stepUploadingAsset);
-    await _client.storage.from(AppConstants.storageBucket).uploadBinary(
-          assetPath,
-          asset.bytes,
-          fileOptions: FileOptions(
-            upsert: false,
-            contentType: _mimeTypeForExtension(assetExt),
-          ),
-        );
-
-    // Tahap 3: Insert ke `artworks` lalu `artwork_assets` (dengan rollback jika gagal)
-    onProgress?.call(0.90, stepSavingCatalog);
-    final trimmedCity = city?.trim();
-    final normalizedCity =
-        (trimmedCity == null || trimmedCity.isEmpty) ? null : trimmedCity;
-    final hasValidCoords = latitude != null &&
-        longitude != null &&
-        latitude.isFinite &&
-        longitude.isFinite;
-
-    final insertedArtwork = await _client
-        .from('artworks')
-        .insert({
-          'id': artworkId,
-          'creator_id': trimmedCreatorId,
-          'title': trimmedTitle,
-          'description': trimmedDescription,
-          'category': category.value,
-          'license_type': licenseType.value,
-          'price': price,
-          'preview_url': previewPath,
-          'status': ArtworkStatus.active.value,
-          'city': normalizedCity,
-          'latitude': hasValidCoords ? latitude : null,
-          'longitude': hasValidCoords ? longitude : null,
-        })
-        .select()
-        .single();
+    final storage = _client.storage.from(AppConstants.storageBucket);
+    final uploadedPaths = <String>[];
+    var artworkInserted = false;
 
     try {
+      // Tahap 1: Upload pratinjau ke bucket 'rupaka-media'
+      onProgress?.call(0.33, stepUploadingPreview);
+      await storage.uploadBinary(
+        previewPath,
+        preview.bytes,
+        fileOptions: FileOptions(
+          upsert: false,
+          contentType: _mimeTypeForExtension(previewExt),
+        ),
+      );
+      uploadedPaths.add(previewPath);
+
+      // Tahap 2: Upload file asli ke bucket 'rupaka-media'
+      onProgress?.call(0.66, stepUploadingAsset);
+      await storage.uploadBinary(
+        assetPath,
+        asset.bytes,
+        fileOptions: FileOptions(
+          upsert: false,
+          contentType: _mimeTypeForExtension(assetExt),
+        ),
+      );
+      uploadedPaths.add(assetPath);
+
+      // Tahap 3: Insert ke `artworks` lalu `artwork_assets` (dengan rollback jika gagal)
+      onProgress?.call(0.90, stepSavingCatalog);
+      final trimmedCity = city?.trim();
+      final normalizedCity =
+          (trimmedCity == null || trimmedCity.isEmpty) ? null : trimmedCity;
+      final hasValidCoords = latitude != null &&
+          longitude != null &&
+          latitude.isFinite &&
+          longitude.isFinite;
+
+      final insertedArtwork = await _client
+          .from('artworks')
+          .insert({
+            'id': artworkId,
+            'creator_id': trimmedCreatorId,
+            'title': trimmedTitle,
+            'description': trimmedDescription,
+            'category': category.value,
+            'license_type': licenseType.value,
+            'price': price,
+            'preview_url': previewPath,
+            'status': ArtworkStatus.active.value,
+            'city': normalizedCity,
+            'latitude': hasValidCoords ? latitude : null,
+            'longitude': hasValidCoords ? longitude : null,
+          })
+          .select()
+          .single();
+      artworkInserted = true;
+
       await _client.from('artwork_assets').insert({
         'artwork_id': artworkId,
         'file_url': assetPath,
         'file_name': asset.fileName.trim(),
         'file_size_bytes': asset.sizeBytes,
       });
+
+      onProgress?.call(1.0, stepSavingCatalog);
+      return ArtworkModel.fromJson(insertedArtwork);
     } catch (_) {
-      // Rollback baris `artworks` agar tidak ada karya tanpa file asli di katalog.
-      try {
-        await _client
-            .from('artworks')
-            .delete()
-            .eq('id', artworkId)
-            .eq('creator_id', trimmedCreatorId);
-      } catch (_) {
-        // Biarkan error utama yang dikembalikan ke caller.
+      // Hapus baris `artworks` dulu, lalu berkas Storage agar bebas orphan file (U04).
+      if (artworkInserted) {
+        try {
+          await _client
+              .from('artworks')
+              .delete()
+              .eq('id', artworkId)
+              .eq('creator_id', trimmedCreatorId);
+        } catch (_) {
+          // Biarkan error utama yang dikembalikan ke caller.
+        }
+      }
+      if (uploadedPaths.isNotEmpty) {
+        try {
+          await storage.remove(uploadedPaths);
+        } catch (_) {
+          // Biarkan error utama yang dikembalikan ke caller.
+        }
       }
       rethrow;
     }
-
-    onProgress?.call(1.0, stepSavingCatalog);
-    return ArtworkModel.fromJson(insertedArtwork);
   }
 
   /// Mengecek apakah kreator sudah mengisi `qris_image_url` di tabel `profiles`.
@@ -283,6 +312,11 @@ class PublishRepository {
         'Deskripsi karya minimal 10 karakter.',
       );
     }
+    if (trimmedDescription.length > maxDescriptionLength) {
+      throw const PublishValidationException(
+        'Deskripsi karya maksimal 5.000 karakter.',
+      );
+    }
 
     final existingRow = await _client
         .from('artworks')
@@ -307,6 +341,11 @@ class PublishRepository {
           price < AppConstants.minPaidArtworkPrice) {
         throw PublishValidationException(
           'Harga untuk lisensi ${existing.licenseEnum.shortLabel} minimal Rp 1.000.',
+        );
+      }
+      if (existing.licenseEnum.isPaid && price > maxArtworkPrice) {
+        throw const PublishValidationException(
+          'Harga karya maksimal Rp 100.000.000.',
         );
       }
     }
@@ -409,10 +448,18 @@ class PublishRepository {
           msg.contains('maximum allowed size')) {
         return 'Ukuran file melebihi batas server (pratinjau maks. 5 MB, file asli maks. 25 MB).';
       }
+      if (error.statusCode == '409' ||
+          msg.contains('already exists') ||
+          msg.contains('duplicate')) {
+        return 'Berkas sudah ada di penyimpanan dan tidak dapat ditimpa. Silakan coba lagi.';
+      }
       if (error.statusCode == '403' ||
           msg.contains('row-level security') ||
           msg.contains('unauthorized')) {
-        return 'Izin unggah file ditolak. Pastikan Anda sudah login dengan akun yang aktif.';
+        return 'Izin unggah atau ubah berkas ditolak. Pastikan sesi login aktif dan format berkas sesuai.';
+      }
+      if (error.statusCode == '404') {
+        return 'Berkas tidak ditemukan di penyimpanan server.';
       }
       return 'Gagal mengunggah berkas ke penyimpanan server. Silakan coba lagi.';
     }
@@ -420,11 +467,34 @@ class PublishRepository {
       if (error.code == '42501') {
         return 'Akses penyimpanan karya ditolak. Pastikan sesi login Anda masih aktif.';
       }
+      if (error.code == '40P01') {
+        return 'Terjadi antrean transaksi bersamaan. Silakan coba lagi.';
+      }
+      if (error.code == '22P02') {
+        return 'Format data yang dikirim tidak valid.';
+      }
       if (error.code == '23514') {
+        final lower = error.message.toLowerCase();
+        if (lower.contains('artworks_title_length')) {
+          return 'Judul karya harus terdiri dari 3–100 karakter.';
+        }
+        if (lower.contains('artworks_description_length')) {
+          return 'Deskripsi karya harus terdiri dari 10–5.000 karakter.';
+        }
+        if (lower.contains('artworks_price_max_limit')) {
+          return 'Harga karya maksimal Rp 100.000.000.';
+        }
+        if (lower.contains('artwork_assets_size_valid')) {
+          return 'Ukuran file asli harus antara 1 byte hingga 25 MB.';
+        }
         return 'Data karya tidak memenuhi aturan (judul, kategori, atau harga lisensi tidak valid).';
       }
       if (error.code == '23505') {
         return 'Data karya atau berkas aset sudah terdaftar.';
+      }
+      final msg = error.message.trim();
+      if (error.code == 'P0001' && msg.isNotEmpty) {
+        return msg;
       }
       return 'Gagal menyimpan katalog karya ke server. Silakan coba lagi.';
     }

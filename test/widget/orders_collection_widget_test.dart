@@ -84,10 +84,16 @@ class _StubOrdersRepository extends OrdersRepository {
 }
 
 class _StubCollectionRepository extends CollectionRepository {
-  _StubCollectionRepository({this.orders = const [], this.error});
+  _StubCollectionRepository({
+    this.orders = const [],
+    this.error,
+    this.verifyResult,
+  });
 
   final List<OrderModel> orders;
   final Object? error;
+  LicenseVerificationResult? verifyResult;
+  int verifyCalls = 0;
 
   @override
   Future<List<OrderModel>> fetchMyCollection(String buyerId) async {
@@ -98,6 +104,15 @@ class _StubCollectionRepository extends CollectionRepository {
   @override
   Future<String> getSecureDownloadUrl(String artworkId) async {
     return 'https://example.supabase.co/storage/v1/object/sign/rupaka-media/assets/$artworkId/master.zip?token=xyz';
+  }
+
+  @override
+  Future<LicenseVerificationResult> verifyLicenseCode(
+    String licenseCode,
+  ) async {
+    verifyCalls++;
+    return verifyResult ??
+        LicenseVerificationResult(isValid: false, licenseCode: licenseCode);
   }
 }
 
@@ -479,6 +494,153 @@ void main() {
       authProvider.dispose();
       collectionProvider.dispose();
       ordersProvider.dispose();
+      reviewProvider.dispose();
+    });
+
+    testWidgets(
+        'U06: shows archived badge, QR code, and online license verification result',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      Uri? downloadedUri;
+      final collectionRepo = _StubCollectionRepository(
+        orders: [
+          OrderModel(
+            id: 'ord-arc',
+            artworkId: 'art-arc',
+            buyerId: 'buyer-1',
+            creatorId: 'creator-1',
+            amount: 80000,
+            status: 'approved',
+            licenseCode: 'RPK-2026-ARC789',
+            artworkTitle: 'Poster Klasik Arsip',
+            artworkLicenseType: 'commercial',
+            artworkStatus: 'archived',
+            creatorName: 'Rendi Wija Kusuma',
+            buyerName: 'Rama Putra',
+            verifiedAt: DateTime.utc(2026, 12, 18, 7, 0),
+          ),
+        ],
+        verifyResult: LicenseVerificationResult(
+          isValid: true,
+          licenseCode: 'RPK-2026-ARC789',
+          artworkTitle: 'Poster Klasik Arsip',
+          licenseType: 'commercial',
+          creatorName: 'Rendi Wija Kusuma',
+          buyerMaskedName: 'R********a',
+          verifiedAt: DateTime.utc(2026, 12, 18, 7, 0),
+        ),
+      );
+      final collectionProvider = CollectionProvider(repository: collectionRepo);
+      final reviewProvider = ReviewProvider(repository: _StubReviewRepository());
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MultiProvider(
+            providers: [
+              ChangeNotifierProvider<CollectionProvider>.value(
+                value: collectionProvider,
+              ),
+              ChangeNotifierProvider<ReviewProvider>.value(
+                value: reviewProvider,
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: CollectionScreen(
+                buyerId: 'buyer-1',
+                showAppBar: true,
+                onLaunchDownloadUrl: (uri) async {
+                  downloadedUri = uri;
+                  return true;
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Karya terarsip tetap tampil dengan badge Diarsipkan & tetap bisa diunduh
+      expect(find.text('Poster Klasik Arsip'), findsOneWidget);
+      expect(find.text('Diarsipkan'), findsOneWidget);
+      await tester.tap(find.text('Unduh File Asli'));
+      await tester.pumpAndSettle();
+      expect(downloadedUri?.toString(), contains('art-arc/master.zip'));
+
+      // Buka LicenseCertificateScreen dengan repository stub untuk uji verifikasi online
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: LicenseCertificateScreen.fromOrder(
+              collectionRepo.orders.first,
+              repository: collectionRepo,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Diarsipkan oleh kreator (hak akses Anda tetap aktif)'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('QR Verifikasi Lisensi'));
+      expect(find.text('verify.rupaka.id/RPK-2026-ARC789'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Verifikasi Keaslian'));
+      await tester.tap(find.text('Verifikasi Keaslian'));
+      await tester.pumpAndSettle();
+      expect(collectionRepo.verifyCalls, 1);
+      expect(find.text('Lisensi Valid di Server Rupaka'), findsOneWidget);
+      expect(find.text('R********a'), findsOneWidget);
+
+      // Uji kode tidak valid (tunggu/bersihkan floating SnackBar yang menutupi tombol bawah)
+      ScaffoldMessenger.of(
+        tester.element(find.byType(Scaffold)),
+      ).removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Verifikasi Keaslian'));
+      collectionRepo.verifyResult = const LicenseVerificationResult(
+        isValid: false,
+        licenseCode: 'RPK-2026-ARC789',
+      );
+      await tester.tap(find.text('Verifikasi Keaslian'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kode Lisensi Tidak Valid'), findsOneWidget);
+
+      // Uji mode offline: tombol nonaktif & tidak memanggil RPC
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: LicenseCertificateScreen.fromOrder(
+              collectionRepo.orders.first,
+              key: const ValueKey('offline-cert'),
+              isOffline: true,
+              repository: collectionRepo,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      ScaffoldMessenger.of(
+        tester.element(find.byType(Scaffold)),
+      ).removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Verifikasi Keaslian'));
+      await tester.tap(find.text('Verifikasi Keaslian'));
+      await tester.pump();
+      expect(collectionRepo.verifyCalls, 2);
+      expect(
+        find.text('Verifikasi keaslian online memerlukan koneksi internet.'),
+        findsOneWidget,
+      );
+
+      collectionProvider.dispose();
       reviewProvider.dispose();
     });
   });

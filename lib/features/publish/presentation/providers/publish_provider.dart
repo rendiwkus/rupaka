@@ -111,4 +111,16 @@ class PublishProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
   }
+
+  /// Menghapus seluruh state privat sesi kreator saat logout/ganti akun (SEC-13).
+  void clearState() {
+    _isSubmitting = false;
+    _uploadProgress = 0.0;
+    _uploadStepLabel = null;
+    _errorMessage = null;
+    _isCheckingQris = false;
+    _hasCreatorQris = null;
+    _lastPublishedArtwork = null;
+    notifyListeners();
+  }
 }

@@ -67,6 +67,11 @@ class MyArtworksProvider extends ChangeNotifier {
       notifyListeners();
       return null;
     }
+    if (trimmedDescription.length > PublishRepository.maxDescriptionLength) {
+      _actionErrorMessage = 'Deskripsi karya maksimal 5.000 karakter.';
+      notifyListeners();
+      return null;
+    }
     if (artwork.isSoldOut && price != artwork.price) {
       _actionErrorMessage = 'Harga karya berstatus Sold Out tidak dapat diubah.';
       notifyListeners();
@@ -83,6 +88,12 @@ class MyArtworksProvider extends ChangeNotifier {
           price < AppConstants.minPaidArtworkPrice) {
         _actionErrorMessage =
             'Harga untuk lisensi ${artwork.licenseEnum.shortLabel} minimal Rp 1.000.';
+        notifyListeners();
+        return null;
+      }
+      if (artwork.licenseEnum.isPaid &&
+          price > PublishRepository.maxArtworkPrice) {
+        _actionErrorMessage = 'Harga karya maksimal Rp 100.000.000.';
         notifyListeners();
         return null;
       }
@@ -147,6 +158,17 @@ class MyArtworksProvider extends ChangeNotifier {
   void clearActionError() {
     if (_actionErrorMessage == null) return;
     _actionErrorMessage = null;
+    notifyListeners();
+  }
+
+  /// Menghapus daftar karya & status sesi saat logout/ganti akun (SEC-13).
+  void clearState() {
+    _artworks = const [];
+    _isLoading = false;
+    _isUpdating = false;
+    _errorMessage = null;
+    _actionErrorMessage = null;
+    _activeCreatorId = null;
     notifyListeners();
   }
 
