@@ -14,11 +14,12 @@ import '../../../../core/widgets/rupaka_shimmer.dart';
 import '../../../../core/widgets/rupaka_state_views.dart';
 import '../../../../models/artwork_model.dart';
 import '../../../auth_profile/presentation/providers/auth_provider.dart';
+import '../../data/publish_repository.dart';
 import '../providers/my_artworks_provider.dart';
 
 /// Halaman "Karyaku" (FR-15): daftar karya milik kreator login dengan status
 /// `Active`, `Sold Out`, dan `Archived`, serta aksi Edit metadata dan Arsipkan/Aktifkan.
-class MyArtworksScreen extends StatelessWidget {
+class MyArtworksScreen extends StatefulWidget {
   const MyArtworksScreen({
     super.key,
     this.myArtworksProvider,
@@ -29,34 +30,69 @@ class MyArtworksScreen extends StatelessWidget {
   final VoidCallback? onUploadFirstPressed;
 
   @override
+  State<MyArtworksScreen> createState() => _MyArtworksScreenState();
+}
+
+class _MyArtworksScreenState extends State<MyArtworksScreen> {
+  String? _lastUserId;
+
+  @override
   Widget build(BuildContext context) {
-    if (myArtworksProvider != null) {
-      return ChangeNotifierProvider<MyArtworksProvider>.value(
-        value: myArtworksProvider!,
-        child: _MyArtworksBody(onUploadFirstPressed: onUploadFirstPressed),
+    String? currentUserId;
+    try {
+      currentUserId = context.select<AuthProvider, String?>(
+        (auth) => auth.currentUser?.id,
       );
+    } on ProviderNotFoundException {
+      currentUserId = null;
     }
 
     MyArtworksProvider? existing;
-    try {
-      existing = Provider.of<MyArtworksProvider>(context, listen: false);
-    } on ProviderNotFoundException {
-      existing = null;
+    if (widget.myArtworksProvider == null) {
+      try {
+        existing = Provider.of<MyArtworksProvider>(context, listen: false);
+      } on ProviderNotFoundException {
+        existing = null;
+      }
+    }
+
+    final externalProvider = widget.myArtworksProvider ?? existing;
+    if (_lastUserId != null &&
+        _lastUserId != currentUserId &&
+        externalProvider != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        externalProvider.clearState();
+      });
+    }
+    _lastUserId = currentUserId;
+
+    final body = _MyArtworksBody(
+      key: ValueKey<String?>(currentUserId),
+      onUploadFirstPressed: widget.onUploadFirstPressed,
+    );
+
+    if (widget.myArtworksProvider != null) {
+      return ChangeNotifierProvider<MyArtworksProvider>.value(
+        value: widget.myArtworksProvider!,
+        child: body,
+      );
     }
 
     if (existing != null) {
-      return _MyArtworksBody(onUploadFirstPressed: onUploadFirstPressed);
+      return body;
     }
 
     return ChangeNotifierProvider<MyArtworksProvider>(
+      key: ValueKey<String?>(currentUserId),
       create: (_) => MyArtworksProvider(),
-      child: _MyArtworksBody(onUploadFirstPressed: onUploadFirstPressed),
+      child: body,
     );
   }
 }
 
 class _MyArtworksBody extends StatefulWidget {
-  const _MyArtworksBody({this.onUploadFirstPressed});
+  const _MyArtworksBody({super.key, this.onUploadFirstPressed});
 
   final VoidCallback? onUploadFirstPressed;
 
@@ -593,6 +629,7 @@ class _EditArtworkSheetBodyState extends State<_EditArtworkSheetBody> {
               key: const Key('edit-artwork-description-field'),
               controller: _descriptionController,
               enabled: !_isSaving,
+              maxLength: PublishRepository.maxDescriptionLength,
               minLines: 3,
               maxLines: 5,
               style: textTheme.bodyMedium?.copyWith(color: colors.textPrimary),
@@ -601,6 +638,9 @@ class _EditArtworkSheetBodyState extends State<_EditArtworkSheetBody> {
                 if (text.isEmpty) return 'Deskripsi karya wajib diisi.';
                 if (text.length < 10) {
                   return 'Deskripsi karya minimal 10 karakter.';
+                }
+                if (text.length > PublishRepository.maxDescriptionLength) {
+                  return 'Deskripsi karya maksimal 5.000 karakter.';
                 }
                 return null;
               },
@@ -643,6 +683,9 @@ class _EditArtworkSheetBodyState extends State<_EditArtworkSheetBody> {
                 }
                 if (parsed < AppConstants.minPaidArtworkPrice) {
                   return 'Harga minimal Rp 1.000 untuk lisensi ${widget.artwork.licenseEnum.shortLabel}.';
+                }
+                if (parsed > PublishRepository.maxArtworkPrice) {
+                  return 'Harga karya maksimal Rp 100.000.000.';
                 }
                 return null;
               },

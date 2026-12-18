@@ -278,6 +278,12 @@ void main() {
           200,
           scrollable: find.byType(Scrollable).first,
         );
+        expect(
+          find.text(
+            'Karya vektor (.AI, .EPS, .SVG, .CDR) atau paket preset wajib dikemas dalam .ZIP atau diekspor sebagai Vector .PDF (maks. 25 MB).',
+          ),
+          findsOneWidget,
+        );
         await tester.tap(find.byKey(const Key('pick-asset-area')));
         await tester.pumpAndSettle();
         expect(find.text('paket_karya.zip'), findsOneWidget);

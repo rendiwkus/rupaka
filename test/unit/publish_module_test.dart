@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -452,6 +453,326 @@ void main() {
       expect(repo.archiveCalls, 2);
 
       provider.dispose();
+    });
+  });
+
+  group('U04 hardening: rollback, upper bounds, error mapping & clearState', () {
+    test('rejects description > 5000 chars and price > Rp 100.000.000',
+        () async {
+      const repo = PublishRepository();
+      final preview = PublishMediaFile(
+        bytes: Uint8List.fromList([1, 2, 3]),
+        fileName: 'p.png',
+      );
+      final asset = PublishMediaFile(
+        bytes: Uint8List.fromList([4, 5, 6]),
+        fileName: 'a.zip',
+      );
+
+      await expectLater(
+        () => repo.publishArtwork(
+          creatorId: 'user-tri',
+          title: 'Judul Valid',
+          description: 'a' * (PublishRepository.maxDescriptionLength + 1),
+          category: ArtworkCategory.ilustrasi,
+          licenseType: LicenseType.personal,
+          price: 0,
+          preview: preview,
+          asset: asset,
+        ),
+        throwsA(isA<PublishValidationException>()),
+      );
+
+      await expectLater(
+        () => repo.publishArtwork(
+          creatorId: 'user-tri',
+          title: 'Judul Valid',
+          description: 'Deskripsi valid lebih dari sepuluh karakter.',
+          category: ArtworkCategory.ilustrasi,
+          licenseType: LicenseType.exclusive,
+          price: PublishRepository.maxArtworkPrice + 1,
+          preview: preview,
+          asset: asset,
+        ),
+        throwsA(isA<PublishValidationException>()),
+      );
+
+      const artwork = ArtworkModel(
+        id: 'art-1',
+        creatorId: 'user-tri',
+        title: 'Judul',
+        description: 'Deskripsi lama valid.',
+        category: 'ilustrasi',
+        licenseType: 'commercial',
+        price: 50000,
+        previewUrl: 'previews/art-1/p.png',
+        status: 'active',
+      );
+      final myProvider = MyArtworksProvider(
+        repository: _FakePublishRepository(myArtworks: [artwork]),
+      );
+      expect(
+        await myProvider.updateMetadata(
+          artwork: artwork,
+          title: 'Judul Baru',
+          description: 'x' * 5001,
+          price: 50000,
+        ),
+        isNull,
+      );
+      expect(myProvider.actionErrorMessage, contains('5.000'));
+      expect(
+        await myProvider.updateMetadata(
+          artwork: artwork,
+          title: 'Judul Baru',
+          description: 'Deskripsi valid.',
+          price: 100000001,
+        ),
+        isNull,
+      );
+      expect(myProvider.actionErrorMessage, contains('100.000.000'));
+      myProvider.dispose();
+    });
+
+    test('maps U01 trigger P0001, 40P01, 22P02, 23514 & StorageException 409',
+        () {
+      const repo = PublishRepository();
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(
+            message:
+                'Selesaikan verifikasi seluruh pesanan pending sebelum mengarsipkan karya.',
+            code: 'P0001',
+          ),
+        ),
+        contains('pesanan pending'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(message: 'deadlock', code: '40P01'),
+        ),
+        contains('antrean transaksi'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(message: 'invalid uuid', code: '22P02'),
+        ),
+        contains('Format data'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(
+            message: 'violates check constraint "artworks_price_max_limit"',
+            code: '23514',
+          ),
+        ),
+        contains('100.000.000'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const PostgrestException(
+            message: 'violates check constraint "artworks_description_length"',
+            code: '23514',
+          ),
+        ),
+        contains('5.000'),
+      );
+      expect(
+        repo.mapErrorMessage(
+          const StorageException('The resource already exists',
+              statusCode: '409'),
+        ),
+        contains('tidak dapat ditimpa'),
+      );
+    });
+
+    test('clears state on PublishProvider and MyArtworksProvider', () async {
+      final repo = _FakePublishRepository(
+        qrisInstalled: true,
+        myArtworks: const [
+          ArtworkModel(
+            id: 'art-1',
+            creatorId: 'user-tri',
+            title: 'Karya',
+            description: 'Deskripsi valid.',
+            category: 'ilustrasi',
+            licenseType: 'personal',
+            price: 0,
+            previewUrl: 'previews/art-1/p.png',
+            status: 'active',
+          ),
+        ],
+      );
+      final publishProvider = PublishProvider(repository: repo);
+      await publishProvider.checkCreatorQris('user-tri');
+      expect(publishProvider.hasCreatorQris, isTrue);
+      publishProvider.clearState();
+      expect(publishProvider.hasCreatorQris, isNull);
+      expect(publishProvider.lastPublishedArtwork, isNull);
+      expect(publishProvider.errorMessage, isNull);
+      publishProvider.dispose();
+
+      final myProvider = MyArtworksProvider(repository: repo);
+      await myProvider.loadMyArtworks('user-tri');
+      expect(myProvider.artworks, hasLength(1));
+      myProvider.clearState();
+      expect(myProvider.artworks, isEmpty);
+      expect(myProvider.errorMessage, isNull);
+      expect(myProvider.actionErrorMessage, isNull);
+      myProvider.dispose();
+    });
+
+    test('rolls back artworks row and both Storage files when insert fails',
+        () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final client = SupabaseClient(
+        'http://127.0.0.1:${server.port}',
+        'test-anon-key',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+      );
+      addTearDown(() async {
+        await client.dispose();
+        await server.close(force: true);
+      });
+
+      final events = <String>[];
+      final removedPaths = <String>[];
+      var failStage = 'artwork_assets';
+
+      server.listen((request) async {
+        final path = request.uri.path;
+        final isUpload = request.method == 'POST' &&
+            path.startsWith('/storage/v1/object/rupaka-media/');
+        final body = isUpload
+            ? ''
+            : await utf8.decoder.bind(request).join();
+        if (isUpload) {
+          await request.drain<void>();
+        }
+        request.response.headers.contentType = ContentType.json;
+
+        if (isUpload) {
+          final objectPath =
+              path.replaceFirst('/storage/v1/object/rupaka-media/', '');
+          if (failStage == 'asset_upload' && objectPath.startsWith('assets/')) {
+            events.add('FAIL:upload:$objectPath');
+            request.response.statusCode = 500;
+            request.response.write(jsonEncode({'message': 'storage fail'}));
+          } else {
+            events.add('UPLOAD:$objectPath');
+            request.response.statusCode = 200;
+            request.response.write(jsonEncode({'Key': 'rupaka-media/$objectPath'}));
+          }
+        } else if (request.method == 'DELETE' &&
+            path == '/storage/v1/object/rupaka-media') {
+          final decoded = jsonDecode(body) as Map<String, dynamic>;
+          final prefixes = (decoded['prefixes'] as List<dynamic>).cast<String>();
+          removedPaths.addAll(prefixes);
+          events.add('REMOVE:${prefixes.length}');
+          request.response.statusCode = 200;
+          request.response.write('[]');
+        } else if (request.method == 'POST' && path == '/rest/v1/artworks') {
+          if (failStage == 'artworks') {
+            events.add('FAIL:artworks');
+            request.response.statusCode = 400;
+            request.response.write(jsonEncode({
+              'code': 'P0001',
+              'message': 'Karya baru wajib berstatus active.',
+            }));
+          } else {
+            final row = jsonDecode(body) as Map<String, dynamic>;
+            events.add('INSERT:artworks');
+            request.response.statusCode = 201;
+            request.response.write(jsonEncode(row));
+          }
+        } else if (request.method == 'DELETE' && path == '/rest/v1/artworks') {
+          events.add('DELETE:artworks');
+          request.response.statusCode = 204;
+        } else if (request.method == 'POST' &&
+            path == '/rest/v1/artwork_assets') {
+          events.add('FAIL:artwork_assets');
+          request.response.statusCode = 400;
+          request.response.write(jsonEncode({
+            'code': 'P0001',
+            'message': 'File asli belum terunggah ke penyimpanan server.',
+          }));
+        } else {
+          request.response.statusCode = 404;
+        }
+        await request.response.close();
+      });
+
+      final repo = PublishRepository(client: client);
+      final preview = PublishMediaFile(
+        bytes: Uint8List.fromList([0x89, 0x50, 0x4E, 0x47]),
+        fileName: 'cover.png',
+      );
+      final asset = PublishMediaFile(
+        bytes: Uint8List.fromList([0x50, 0x4B, 0x03, 0x04]),
+        fileName: 'master.zip',
+      );
+
+      // 1. Gagal insert artwork_assets -> hapus artworks dulu, lalu preview + asset
+      await expectLater(
+        () => repo.publishArtwork(
+          creatorId: '11111111-1111-4111-8111-111111111111',
+          title: 'Karya Uji Rollback',
+          description: 'Deskripsi valid untuk uji rollback penuh.',
+          category: ArtworkCategory.ilustrasi,
+          licenseType: LicenseType.personal,
+          price: 0,
+          preview: preview,
+          asset: asset,
+        ),
+        throwsA(isA<PostgrestException>()),
+      );
+      expect(removedPaths, hasLength(2));
+      expect(removedPaths.any((p) => p.startsWith('previews/')), isTrue);
+      expect(removedPaths.any((p) => p.startsWith('assets/')), isTrue);
+      expect(
+        events.indexOf('DELETE:artworks'),
+        lessThan(events.indexOf('REMOVE:2')),
+      );
+
+      // 2. Gagal insert artworks -> tidak delete artworks, hapus preview + asset
+      events.clear();
+      removedPaths.clear();
+      failStage = 'artworks';
+      await expectLater(
+        () => repo.publishArtwork(
+          creatorId: '11111111-1111-4111-8111-111111111111',
+          title: 'Karya Uji Rollback 2',
+          description: 'Deskripsi valid untuk uji rollback artworks.',
+          category: ArtworkCategory.ilustrasi,
+          licenseType: LicenseType.personal,
+          price: 0,
+          preview: preview,
+          asset: asset,
+        ),
+        throwsA(isA<PostgrestException>()),
+      );
+      expect(events.contains('DELETE:artworks'), isFalse);
+      expect(removedPaths, hasLength(2));
+
+      // 3. Gagal upload asset -> hapus preview yang sudah terunggah
+      events.clear();
+      removedPaths.clear();
+      failStage = 'asset_upload';
+      await expectLater(
+        () => repo.publishArtwork(
+          creatorId: '11111111-1111-4111-8111-111111111111',
+          title: 'Karya Uji Rollback 3',
+          description: 'Deskripsi valid untuk uji rollback asset upload.',
+          category: ArtworkCategory.ilustrasi,
+          licenseType: LicenseType.personal,
+          price: 0,
+          preview: preview,
+          asset: asset,
+        ),
+        throwsA(isA<StorageException>()),
+      );
+      expect(removedPaths, hasLength(1));
+      expect(removedPaths.single.startsWith('previews/'), isTrue);
     });
   });
 }
