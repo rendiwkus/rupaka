@@ -1,7 +1,7 @@
 -- ============================================================================
--- Rupaka — 001_initial_schema.sql
+-- Rupaka — 20261217051906_initial_schema.sql
 -- DDL 5 Tabel PostgreSQL, Constraint Aturan Bisnis, Indeks & Storage Bucket
--- Acuan: docs/SDD.md (Bagian 3.1 & 4)
+-- Tersinkronisasi dengan supabase_migrations.schema_migrations (version: 20261217051906)
 -- ============================================================================
 
 create extension if not exists pgcrypto;
@@ -91,7 +91,6 @@ create index if not exists idx_orders_buyer_status on public.orders(buyer_id, st
 create index if not exists idx_orders_creator_status on public.orders(creator_id, status);
 create index if not exists idx_orders_artwork_status on public.orders(artwork_id, status);
 create index if not exists idx_reviews_artwork on public.reviews(artwork_id, created_at desc);
-create index if not exists idx_reviews_buyer on public.reviews(buyer_id);
 
 -- Bucket Storage Privat `rupaka-media`
 insert into storage.buckets (id, name, public, file_size_limit)

@@ -1,0 +1,7 @@
+# Konfigurasi Supabase CLI untuk proyek Rupaka (Free Tier + GitHub Actions CI/CD)
+# Dokumentasi: supabase/README.md
+
+project_id = "rupaka"
+
+[db]
+major_version = 17

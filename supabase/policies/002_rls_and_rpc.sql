@@ -1,4 +1,11 @@
 -- ============================================================================
+-- [ARSIP REFERENSI] — JANGAN EDIT FILE INI UNTUK UPDATE DATABASE!
+-- Seluruh migrasi aktif kini dikelola otomatis lewat GitHub Actions pada folder:
+--   supabase/migrations/<YYYYMMDDHHMMSS>_<nama_snake_case>.sql
+-- Versi aktif dari file ini telah disinkronkan di:
+--   supabase/migrations/20261217052018_rls_and_rpc.sql
+-- Baca supabase/README.md sebelum membuat update SQL baru.
+-- ============================================================================
 -- Rupaka — 002_rls_and_rpc.sql
 -- Row Level Security (5 Tabel + Storage `rupaka-media`),
 -- Generator Kode Lisensi, 3 RPC Atomik, dan Trigger Auto-Create Profiles

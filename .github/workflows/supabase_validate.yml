@@ -1,0 +1,80 @@
+name: Supabase Migration Validate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+
+jobs:
+  validate_migrations:
+    name: Validate SQL Migrations
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate migration filenames, immutability & hygiene
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Memeriksa folder supabase/migrations/..."
+          shopt -s nullglob
+          sql_files=(supabase/migrations/*.sql)
+
+          if [ ${#sql_files[@]} -eq 0 ]; then
+            echo "::error::Tidak ada file .sql di supabase/migrations/."
+            exit 1
+          fi
+
+          declare -A seen_versions=()
+          for file in "${sql_files[@]}"; do
+            base="$(basename "$file")"
+            if [[ ! "$base" =~ ^[0-9]{14}_[a-z0-9_]+\.sql$ ]]; then
+              echo "::error file=$file::Nama file migrasi wajib berformat YYYYMMDDHHMMSS_nama_snake_case.sql (ditemukan: $base)."
+              exit 1
+            fi
+
+            version="${base%%_*}"
+            if [[ -n "${seen_versions[$version]:-}" ]]; then
+              echo "::error file=$file::Timestamp versi $version duplikat dengan ${seen_versions[$version]}."
+              exit 1
+            fi
+            seen_versions[$version]="$file"
+
+            if [ ! -s "$file" ]; then
+              echo "::error file=$file::File migrasi tidak boleh kosong."
+              exit 1
+            fi
+
+            if grep -E -q 'sbp_[A-Za-z0-9]{20,}|eyJhbGciOi[A-Za-z0-9._-]{20,}' "$file"; then
+              echo "::error file=$file::Terdeteksi potensi token/secret hardcode di file SQL!"
+              exit 1
+            fi
+          done
+
+          # Cegah perubahan atau penghapusan migrasi lama yang sudah ter-merge di main
+          base_ref="origin/${GITHUB_BASE_REF}"
+          if ! git rev-parse --verify "$base_ref" >/dev/null 2>&1; then
+            git fetch origin "${GITHUB_BASE_REF}"
+          fi
+
+          modified_or_deleted="$(git diff --name-only --diff-filter=MD "${base_ref}...HEAD" -- 'supabase/migrations/*.sql' || true)"
+          if [ -n "$modified_or_deleted" ]; then
+            echo "::error::Dilarang mengubah atau menghapus file migrasi lama yang sudah ter-apply. Buat file migrasi baru di supabase/migrations/!"
+            echo "$modified_or_deleted"
+            exit 1
+          fi
+
+          # Peringatkan bila ada edit pada file arsip lama di supabase/policies/
+          touched_archive="$(git diff --name-only "${base_ref}...HEAD" -- 'supabase/policies/*.sql' || true)"
+          if [ -n "$touched_archive" ]; then
+            echo "::error::File di supabase/policies/ adalah arsip referensi dan tidak dideploy otomatis. Pindahkan perubahan SQL ke file baru di supabase/migrations/YYYYMMDDHHMMSS_nama.sql!"
+            exit 1
+          fi
+
+          echo "Seluruh validasi migrasi Supabase lulus (${#sql_files[@]} file terverifikasi)."
