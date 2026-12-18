@@ -155,10 +155,13 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _onAuthStateChanged(AuthState state) {
+    final hadUser = _currentUser != null;
     _currentUser = state.session?.user;
     if (_currentUser != null) {
       _errorMessage = null;
       _oauthLoadingProvider = null;
+    } else if (hadUser || state.event == AuthChangeEvent.signedOut) {
+      unawaited(_repository.clearPrivateLocalCache());
     }
     notifyListeners();
   }

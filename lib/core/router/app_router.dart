@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../features/auth_profile/presentation/providers/auth_provider.dart';
+import '../../features/auth_profile/presentation/providers/profile_provider.dart';
 import '../../features/auth_profile/presentation/screens/about_screen.dart';
 import '../../features/auth_profile/presentation/screens/login_screen.dart';
 import '../../features/auth_profile/presentation/screens/qris_setup_screen.dart';
@@ -242,11 +243,20 @@ class AppRootGate extends StatefulWidget {
 
 class _AppRootGateState extends State<AppRootGate> {
   bool _preferRegister = false;
+  bool _wasAuthenticated = false;
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final colors = context.rupakaColors;
+
+    if (_wasAuthenticated && !auth.isAuthenticated) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.read<ProfileProvider?>()?.clearState();
+      });
+    }
+    _wasAuthenticated = auth.isAuthenticated;
 
     if (auth.isInitializing) {
       return Scaffold(

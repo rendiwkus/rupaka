@@ -110,9 +110,24 @@ class AuthRepository {
     );
   }
 
+  /// Menghapus cache privat pengguna (draf Publish & sertifikat lisensi offline)
+  /// agar data akun sebelumnya tidak bocor ke akun lain di perangkat yang sama (Task U03).
+  Future<void> clearPrivateLocalCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    await Future.wait([
+      prefs.remove(AppConstants.prefPublishDraftKey),
+      prefs.remove(AppConstants.prefOfflineCertsKey),
+    ]);
+  }
+
   Future<void> signOut() async {
-    if (!SupabaseConfig.isInitialized) return;
-    await SupabaseConfig.client.auth.signOut();
+    try {
+      if (SupabaseConfig.isInitialized) {
+        await SupabaseConfig.client.auth.signOut();
+      }
+    } finally {
+      await clearPrivateLocalCache();
+    }
   }
 
   /// Mengubah error autentikasi Supabase/jaringan menjadi pesan Bahasa Indonesia ramah.
